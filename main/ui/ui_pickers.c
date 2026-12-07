@@ -184,12 +184,12 @@ static void pick_open(const char *title, const char *const *items, int n, int se
     lv_obj_t *hr = row(b);
     lv_obj_t *t = ui_label(hr, FONT_L, COL_TEXT, title);
     lv_obj_set_flex_grow(t, 1);
-    ui_button(hr, p->multi ? ICON_CHECK : ICON_CLOSE, p->multi ? "Done" : "Cancel", p->multi ? COL_ACCENT : COL_CARD2,
+    ui_button(hr, p->multi ? ICON_CHECK : ICON_CLOSE, ui_tr(p->multi ? "Done" : "Cancel"), p->multi ? COL_ACCENT : COL_CARD2,
               pick_close, p);
     if (p->n > 8) {
         p->search = lv_textarea_create(b);
         lv_textarea_set_one_line(p->search, true);
-        lv_textarea_set_placeholder_text(p->search, "Search...");
+        lv_textarea_set_placeholder_text(p->search, ui_tr("Search..."));
         lv_obj_set_width(p->search, LV_PCT(100));
         lv_obj_set_style_text_font(p->search, FONT_L, 0);
         ui_attach_keyboard(p->search, LV_KEYBOARD_MODE_TEXT_LOWER);
@@ -218,7 +218,7 @@ static void pick_open(const char *title, const char *const *items, int n, int se
         lv_obj_add_event_cb(r, pick_row_cb, LV_EVENT_CLICKED, p);
         if (on && !sel_row) sel_row = r;
     }
-    if (!p->n && !new_label) ui_label(p->list, FONT_M, COL_MUTED, "Nothing to choose from.");
+    if (!p->n && !new_label) ui_label(p->list, FONT_M, COL_MUTED, ui_tr("Nothing to choose from."));
     if (sel_row) {
         lv_obj_update_layout(p->list);
         lv_obj_scroll_to_view(sel_row, LV_ANIM_OFF);
@@ -262,7 +262,7 @@ static void colorp_show(colorp_t *c)
         lv_label_set_text(c->prev_lbl, t);
     } else {
         lv_obj_set_style_bg_opa(c->prev, 0, 0);
-        lv_label_set_text(c->prev_lbl, "No colour");
+        lv_label_set_text(c->prev_lbl, ui_tr("No colour"));
     }
 }
 
@@ -362,7 +362,7 @@ void ui_color_pick(const char *title, int32_t initial, ui_color_cb_t cb, void *u
     const int order[] = { 0, 2, 1 };
     for (int k = 0; k < 3; k++) {
         int i = order[k];
-        lv_obj_t *bt = ui_button(br, I[i], L[i], i == 1 ? COL_ACCENT : COL_CARD2, colorp_btn, c);
+        lv_obj_t *bt = ui_button(br, I[i], ui_tr(L[i]), i == 1 ? COL_ACCENT : COL_CARD2, colorp_btn, c);
         lv_obj_set_user_data(bt, (void *)(intptr_t)i);
         lv_obj_set_flex_grow(bt, 1);
     }
@@ -417,7 +417,7 @@ static void datep_btn(lv_event_t *e)
 static lv_obj_t *roller(lv_obj_t *p, const char *opts, int w)
 {
     lv_obj_t *r = lv_roller_create(p);
-    lv_roller_set_options(r, opts, LV_ROLLER_MODE_NORMAL);
+    lv_roller_set_options(r, ui_tr(opts), LV_ROLLER_MODE_NORMAL);
     lv_roller_set_visible_row_count(r, 4);
     lv_obj_set_width(r, w);
     lv_obj_set_style_text_font(r, FONT_L, 0);
@@ -464,7 +464,7 @@ void ui_date_pick(const char *title, time_t initial, ui_date_cb_t cb, void *user
     const int order[] = { 0, 2, 3, 1 };
     for (int k = 0; k < 4; k++) {
         int i = order[k];
-        lv_obj_t *bt = ui_button(br, I[i], L[i], i == 1 ? COL_ACCENT : COL_CARD2, datep_btn, c);
+        lv_obj_t *bt = ui_button(br, I[i], ui_tr(L[i]), i == 1 ? COL_ACCENT : COL_CARD2, datep_btn, c);
         lv_obj_set_user_data(bt, (void *)(intptr_t)i);
         lv_obj_set_flex_grow(bt, 1);
     }

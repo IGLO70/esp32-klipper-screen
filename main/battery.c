@@ -155,6 +155,7 @@ static void power_off(void)
 
 void battery_boot_check(void)
 {
+    if (!BOARD_HAS_BATTERY) return;
     bool was_off = s_off_magic == OFF_MAGIC && esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER;
     s_off_magic = 0;
     gpio_hold_dis(BL_GPIO);
@@ -318,6 +319,7 @@ static void bat_task(void *arg)
 
 void battery_start(void)
 {
+    if (!BOARD_HAS_BATTERY) return;
     if (!adc_open()) {
         ESP_LOGE(TAG, "ADC init failed");
         return;

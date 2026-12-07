@@ -1,7 +1,7 @@
 # esp_lvgl_adapter: project copy
 
 This is Espressif's `espressif/esp_lvgl_adapter` **0.6.4** (from the component
-registry, the version the Waveshare BSPs pull in), with one change. It is used
+registry, the version the Waveshare BSPs pull in), with project changes. It is used
 instead of the registry copy through `override_path` in
 [`main/idf_component.yml`](../../main/idf_component.yml).
 
@@ -72,3 +72,11 @@ render, pixel for pixel.
 To move to a newer adapter: replace this folder with the new registry
 package, re-apply the `ASYNC_PARTIAL_ROTATE` blocks (search for that name), and
 re-run `bench`, `fbcheck` and a webcam soak.
+
+## 7B partial-buffer allocation
+
+`display_manager.c` now honors `profile->use_psram` when allocating the
+partial draw buffer in DOUBLE_PARTIAL/TRIPLE_PARTIAL modes. Previously this
+path always used internal SRAM, so the 1024 x 240 RGB565 buffer (491520 bytes)
+failed at boot despite PSRAM being requested, forcing the generic fallback.
+The existing aligned allocation helper is retained.

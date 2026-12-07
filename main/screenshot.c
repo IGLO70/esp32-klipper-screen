@@ -328,12 +328,16 @@ void bench_page_end(void)
 #include "esp_lcd_mipi_dsi.h"
 #include "esp_cache.h"
 #include "app_settings.h"
+#include "board.h"
 extern esp_lcd_panel_handle_t g_kr_panel;
 
 static void fbcheck_async(void *arg)
 {
-    int orient = g_settings.orientation & 3;
-    if (orient != 0 && orient != 1) { printf("fbcheck: only landscape and portrait\n"); return; }
+    static const int rotations[] = {
+        BOARD_ROTATION_LANDSCAPE, BOARD_ROTATION_PORTRAIT,
+        BOARD_ROTATION_LANDSCAPE_FLIPPED, BOARD_ROTATION_PORTRAIT_FLIPPED,
+    };
+    int rotation = rotations[g_settings.orientation & 3];
     if (lv_obj_get_child_count(lv_layer_top()) > 0) { printf("fbcheck: something is on the top layer, try again\n"); return; }
     lv_refr_now(NULL);
     lv_draw_buf_t *snap = lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_RGB565);
@@ -359,8 +363,12 @@ static void fbcheck_async(void *arg)
         for (int y = 0; y < lh; y++) {
             const uint16_t *s = (const uint16_t *)(snap->data + (size_t)y * sstride);
             for (int x = 0; x < lw; x++) {
-                int px = orient == 0 ? W - 1 - y : x;
-                int py = orient == 0 ? x : y;
+                int px = x, py = y;
+                switch (rotation) {
+                case 90:  px = W - 1 - y; py = x; break;
+                case 180: px = W - 1 - x; py = H - 1 - y; break;
+                case 270: px = y; py = H - 1 - x; break;
+                }
                 if (p[(size_t)py * W + px] != s[x]) {
                     if (!bad) { fx = x; fy = y; }
                     bad++;

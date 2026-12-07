@@ -25,3 +25,10 @@ case/export/BUILD_GUIDE.md
 # per-board builds (idf.py -B build_lcd7 -DBOARD=lcd7 build)
 build_*/
 sdkconfig.lcd*
+
+# Local firmware validation log
+build-lcd7b.log
+
+# Python generators and checks
+__pycache__/
+*.py[cod]

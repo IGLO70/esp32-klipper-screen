@@ -22,9 +22,11 @@ idf.py build                     # 5" board
 idf.py -p <PORT> flash monitor   # Ctrl+] quits the monitor
 ```
 
+For the **7B (1024 x 600)** use [the dedicated build and test guide](WAVESHARE_7B.md). It uses its own BSP and lock file; `lcd7` is a different panel.
+
 ### Other screen sizes
 
-`BOARD` picks the board: `lcd5` (default), `lcd7`, `lcd8` or `lcd10`. Give each its own build folder:
+`BOARD` picks the board: `lcd5` (default), `lcd7`, `lcd7b`, `lcd8` or `lcd10`. Give each its own build folder:
 
 ```bash
 idf.py -B build_lcd7 -DBOARD=lcd7 build

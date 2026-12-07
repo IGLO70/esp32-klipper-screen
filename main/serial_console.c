@@ -235,6 +235,14 @@ static void handle(char *line)
         label_state_t st = label_state(m, sizeof(m));
         printf("label: printer %s, state %d (%s), connected %d, nudge %d,%d mm, density %u\n", c.have ? c.name : "(none)", st, m,
                label_connected(), c.dx_mm, c.dy_mm, c.density);
+    } else if (!strcmp(argv[0], "lang")) {
+        if (argc >= 2 && (!strcmp(argv[1], "de") || !strcmp(argv[1], "en"))) {
+            bsp_display_lock(-1);
+            ui_set_language(!strcmp(argv[1], "de") ? UI_LANG_DE : UI_LANG_EN);
+            bsp_display_unlock();
+        }
+        printf("language=%s: %s / %s / %s\n", g_settings.language == UI_LANG_DE ? "de" : "en",
+               ui_tr("Settings"), ui_tr("Choose a network"), ui_tr("Completed"));
     } else if (!strcmp(argv[0], "orient") && argc >= 2) {
         /* orient 0..3: landscape, portrait, landscape flipped, portrait flipped (saved, restarts) */
         g_settings.orientation = atoi(argv[1]) & 3;

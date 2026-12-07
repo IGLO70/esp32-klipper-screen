@@ -129,36 +129,36 @@ static void do_heaters_off(void *u) { printers_gcode(s_idx, "TURN_OFF_HEATERS", 
 static void pause_cb(lv_event_t *e)
 {
     if (s_st.status == PS_PAUSED) printers_command(s_idx, CMD_RESUME, NULL);
-    else ui_confirm("Pause print?", "The print will pause at the next safe point.", "Pause", COL_WARN, do_cmd, (void *)CMD_PAUSE);
+    else ui_confirm(ui_tr("Pause print?"), ui_tr("The print will pause at the next safe point."), ui_tr("Pause"), COL_WARN, do_cmd, (void *)CMD_PAUSE);
 }
 static void cancel_cb(lv_event_t *e)
 {
-    ui_confirm("Cancel print?", "This stops the current job and cannot be undone.", "Cancel print", COL_ERR, do_cmd, (void *)CMD_CANCEL);
+    ui_confirm(ui_tr("Cancel print?"), ui_tr("This stops the current job and cannot be undone."), ui_tr("Cancel print"), COL_ERR, do_cmd, (void *)CMD_CANCEL);
 }
-static void estop_cb(lv_event_t *e) { printers_command(s_idx, CMD_ESTOP, NULL); ui_toast("Emergency stop sent"); }
+static void estop_cb(lv_event_t *e) { printers_command(s_idx, CMD_ESTOP, NULL); ui_toast(ui_tr("Emergency stop sent")); }
 static void restart_cb(lv_event_t *e) { printers_command(s_idx, CMD_KLIPPER_RESTART, NULL); }
 static void fwrestart_cb(lv_event_t *e) { printers_command(s_idx, CMD_FIRMWARE_RESTART, NULL); }
 static void heaters_off_cb(lv_event_t *e)
 {
-    ui_confirm("Turn off all heaters?", "Sets every heater target to 0.", "Turn off", COL_WARN, do_heaters_off, NULL);
+    ui_confirm(ui_tr("Turn off all heaters?"), ui_tr("Sets every heater target to 0."), ui_tr("Turn off"), COL_WARN, do_heaters_off, NULL);
 }
 static void motors_cb(lv_event_t *e)
 {
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
-    ui_confirm("Disable motors?", "Steppers will be released and the printer will need homing again.", "Disable", COL_WARN, do_motors_off, NULL);
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
+    ui_confirm(ui_tr("Disable motors?"), ui_tr("Steppers will be released and the printer will need homing again."), ui_tr("Disable"), COL_WARN, do_motors_off, NULL);
 }
 static void home_cb(lv_event_t *e)
 {
     const char *g = lv_event_get_user_data(e);
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
     printers_gcode(s_idx, g, "Homing", false);
-    ui_toast("Homing...");
+    ui_toast(ui_tr("Homing..."));
 }
 static void level_cb(lv_event_t *e)
 {
     const char *g = lv_event_get_user_data(e);
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
-    ui_confirm("Run leveling?", g, "Run", COL_ACCENT, do_gcode, (void *)g);
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
+    ui_confirm(ui_tr("Run leveling?"), g, ui_tr("Run"), COL_ACCENT, do_gcode, (void *)g);
 }
 
 static void set_temp(float v, void *user)
@@ -173,7 +173,7 @@ static void set_temp(float v, void *user)
     else
         snprintf(g, sizeof(g), "SET_HEATER_TEMPERATURE HEATER=%s TARGET=%.0f", sp ? sp + 1 : ht->obj, v);
     char lbl[40];
-    snprintf(lbl, sizeof(lbl), "%s temperature", ht->label);
+    snprintf(lbl, sizeof(lbl), ui_tr("%s temperature"), ui_tr(ht->label));
     printers_gcode(s_idx, g, lbl, true);
 }
 
@@ -186,7 +186,7 @@ static void heater_click(lv_event_t *e)
     static const int cham[] = { 0, 35, 45, 55, 60 };
     const heater_t *ht = &s_st.heaters[h];
     char title[48];
-    snprintf(title, sizeof(title), "%s target (°C)", ht->label);
+    snprintf(title, sizeof(title), ui_tr("%s target (°C)"), ui_tr(ht->label));
     const int *p = ht->kind == 0 ? hot : ht->kind == 1 ? bed : cham;
     int n = ht->kind == 2 ? 5 : 6;
     ui_numpad(title, ht->target, p, n, set_temp, (void *)(intptr_t)h);
@@ -198,7 +198,7 @@ static void jog_cb(lv_event_t *e)
     int v = (int)(intptr_t)lv_event_get_user_data(e);
     char axis = (char)(v & 0xFF);
     int sign = (v >> 8) ? -1 : 1;
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
     char g[160];
     float d = STEPS[s_step_i] * sign;
     int f = axis == 'Z' ? 600 : 6000;
@@ -209,10 +209,10 @@ static void jog_cb(lv_event_t *e)
 static void extrude_cb(lv_event_t *e)
 {
     int sign = (int)(intptr_t)lv_event_get_user_data(e);
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
     float t = 0;
     for (int i = 0; i < s_st.nheaters; i++) if (!strcmp(s_st.heaters[i].obj, "extruder")) t = s_st.heaters[i].temp;
-    if (t < 170) { ui_toast("Hotend is below 170°C - heat it first"); return; }
+    if (t < 170) { ui_toast(ui_tr("Hotend is below 170°C - heat it first")); return; }
     char g[160];
     snprintf(g, sizeof(g), "SAVE_GCODE_STATE NAME=_ks_ext\nM83\nG1 E%d F%d\nRESTORE_GCODE_STATE NAME=_ks_ext",
              sign * EXTS[s_ext_i], ESPEEDS[s_espd_i] * 60);
@@ -229,8 +229,8 @@ static void macro_cb(lv_event_t *e)
     static char g[48];
     strlcpy(g, s_st.macros[i], sizeof(g));
     char t[96];
-    snprintf(t, sizeof(t), "Run %s on this printer?", g);
-    ui_confirm("Run macro?", t, "Run", COL_ACCENT, do_gcode, g);
+    snprintf(t, sizeof(t), ui_tr("Run %s on this printer?"), g);
+    ui_confirm(ui_tr("Run macro?"), t, ui_tr("Run"), COL_ACCENT, do_gcode, g);
 }
 
 /* MMU lane actions */
@@ -239,43 +239,43 @@ static void lane_click(lv_event_t *e)
 {
     int l = (int)(intptr_t)lv_event_get_user_data(e);
     if (l >= s_st.mmu.nlanes) return;
-    if (busy_printing()) { ui_toast("Lane changes are disabled while printing"); return; }
+    if (busy_printing()) { ui_toast(ui_tr("Lane changes are disabled while printing")); return; }
     const mmu_lane_t *ln = &s_st.mmu.lanes[l];
     char txt[160];
     if (s_st.mmu.type == MMU_AFC) {
         if (ln->loaded) {
             strcpy(s_lane_gcode, "TOOL_UNLOAD");
-            snprintf(txt, sizeof(txt), "%s is loaded in the toolhead. Unload it?", ln->name);
-            ui_confirm(ln->name, txt, "Unload", COL_WARN, do_gcode, s_lane_gcode);
+            snprintf(txt, sizeof(txt), ui_tr("%s is loaded in the toolhead. Unload it?"), ln->name);
+            ui_confirm(ln->name, txt, ui_tr("Unload"), COL_WARN, do_gcode, s_lane_gcode);
         } else {
             snprintf(s_lane_gcode, sizeof(s_lane_gcode), "CHANGE_TOOL LANE=%s", ln->name);
-            snprintf(txt, sizeof(txt), "Load %s (%s %s) to the toolhead?", ln->name, ln->material, ln->tool);
-            ui_confirm(ln->name, txt, "Load", COL_ACCENT, do_gcode, s_lane_gcode);
+            snprintf(txt, sizeof(txt), ui_tr("Load %s (%s %s) to the toolhead?"), ln->name, ln->material, ln->tool);
+            ui_confirm(ln->name, txt, ui_tr("Load"), COL_ACCENT, do_gcode, s_lane_gcode);
         }
     } else {
         if (ln->loaded) {
             strcpy(s_lane_gcode, "MMU_UNLOAD");
-            snprintf(txt, sizeof(txt), "%s is loaded. Unload filament?", ln->name);
-            ui_confirm(ln->name, txt, "Unload", COL_WARN, do_gcode, s_lane_gcode);
+            snprintf(txt, sizeof(txt), ui_tr("%s is loaded. Unload filament?"), ln->name);
+            ui_confirm(ln->name, txt, ui_tr("Unload"), COL_WARN, do_gcode, s_lane_gcode);
         } else {
             if (ln->tool[0]) snprintf(s_lane_gcode, sizeof(s_lane_gcode), "MMU_CHANGE_TOOL TOOL=%s", ln->tool + 1);
             else snprintf(s_lane_gcode, sizeof(s_lane_gcode), "MMU_SELECT GATE=%d", l);
-            snprintf(txt, sizeof(txt), "Load %s (%s)?", ln->name, ln->material[0] ? ln->material : "unknown material");
-            ui_confirm(ln->name, txt, "Load", COL_ACCENT, do_gcode, s_lane_gcode);
+            snprintf(txt, sizeof(txt), ui_tr("Load %s (%s)?"), ln->name, ln->material[0] ? ln->material : "unknown material");
+            ui_confirm(ln->name, txt, ui_tr("Load"), COL_ACCENT, do_gcode, s_lane_gcode);
         }
     }
 }
 
 static void mmu_unload_cb(lv_event_t *e)
 {
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
-    ui_confirm("Unload toolhead?", "Unloads the current filament back to its lane.", "Unload", COL_WARN, do_gcode,
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
+    ui_confirm(ui_tr("Unload toolhead?"), ui_tr("Unloads the current filament back to its lane."), ui_tr("Unload"), COL_WARN, do_gcode,
                s_st.mmu.type == MMU_AFC ? "TOOL_UNLOAD" : "MMU_UNLOAD");
 }
 static void mmu_home_cb(lv_event_t *e)
 {
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
-    ui_confirm("Home MMU?", "Runs MMU_HOME.", "Home", COL_ACCENT, do_gcode, "MMU_HOME");
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
+    ui_confirm(ui_tr("Home MMU?"), ui_tr("Runs MMU_HOME."), ui_tr("Home"), COL_ACCENT, do_gcode, "MMU_HOME");
 }
 
 /* ── STATUS tab ──────────────────────────────────────────────────────── */
@@ -285,7 +285,7 @@ static void build_heaters(void)
     W.nhrows = 0;
     lv_obj_t *t = plain(W.heat_card, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(t, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    ui_section_title(t, "TEMPERATURES  (tap to set)");
+    ui_section_title(t, ui_tr("TEMPERATURES  (tap to set)"));
     for (int i = 0; i < s_st.nheaters; i++) {
         heater_row_t *h = &W.hrows[W.nhrows++];
         h->row = lv_obj_create(W.heat_card);
@@ -304,7 +304,7 @@ static void build_heaters(void)
         char nm[48];
         uint8_t k = s_st.heaters[i].kind;
         snprintf(nm, sizeof(nm), "%s  %s", k == 0 ? ICON_HOTEND : k == 1 ? ICON_BED : k == 2 ? ICON_CHAMBER : ICON_THERMO,
-                 s_st.heaters[i].label);
+                 ui_tr(s_st.heaters[i].label));
         /* [ name + power bar | current | target ] as a flex row: nothing can overlap */
         lv_obj_t *nc = plain(h->row, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_width(nc, 1);
@@ -377,34 +377,35 @@ static void build_status(lv_obj_t *p)
         lv_obj_t *cell = plain(grid, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_width(cell, LV_PCT(32));
         lv_obj_set_style_pad_gap(cell, 2, 0);
-        ui_label(cell, FONT_S, COL_MUTED, stat_names[i]);
+        ui_label(cell, FONT_S, COL_MUTED, ui_tr(stat_names[i]));
         W.stat[i] = ui_label(cell, FONT_L, COL_TEXT, "--");
     }
     lv_obj_t *br = plain(c, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(br, 14, 0);
-    W.btn_pause = grow_btn(br, ICON_PAUSE, "Pause", COL_WARN, pause_cb, NULL);
+    W.btn_pause = grow_btn(br, ICON_PAUSE, ui_tr("Pause"), COL_WARN, pause_cb, NULL);
     W.btn_pause_lbl = lv_obj_get_child(W.btn_pause, 0);
-    W.btn_cancel = grow_btn(br, ICON_CANCEL, "Cancel", COL_ERR, cancel_cb, NULL);
-    W.btn_restart = grow_btn(br, ICON_RESTART, "Restart", COL_CARD2, restart_cb, NULL);
-    W.btn_fwrestart = grow_btn(br, ICON_RESTART, "Firmware restart", COL_WARN, fwrestart_cb, NULL);
+    W.btn_cancel = grow_btn(br, ICON_CANCEL, ui_tr("Cancel"), COL_ERR, cancel_cb, NULL);
+    W.btn_restart = grow_btn(br, ICON_RESTART, ui_tr("Restart"), COL_CARD2, restart_cb, NULL);
+    W.btn_fwrestart = grow_btn(br, ICON_RESTART, ui_tr("Firmware restart"), COL_WARN, fwrestart_cb, NULL);
 
     W.mmu_summary = ui_label(left, FONT_S, COL_MUTED, "");
     lv_label_set_long_mode(W.mmu_summary, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(W.mmu_summary, LV_PCT(100));
 
-    lv_obj_t *cc = card(right, "QUICK CONTROLS");
+    lv_obj_t *cc = card(right, ui_tr("QUICK CONTROLS"));
     lv_obj_set_style_pad_gap(cc, 14, 0);
     lv_obj_t *r1 = plain(cc, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(r1, 14, 0);
-    ui_tile_button(r1, ICON_HOME, "Home all", COL_ACCENT, home_cb, "G28");
-    ui_tile_button(r1, ICON_MOTOR_OFF, "Motors off", COL_CARD2, motors_cb, NULL);
-    ui_tile_button(r1, ICON_HEAT_OFF, "Heaters off", COL_CARD2, heaters_off_cb, NULL);
+    ui_tile_button(r1, ICON_HOME, ui_tr("Home all"), COL_ACCENT, home_cb, "G28");
+    ui_tile_button(r1, ICON_MOTOR_OFF, ui_tr("Motors off"), COL_CARD2, motors_cb, NULL);
+    ui_tile_button(r1, ICON_HEAT_OFF, ui_tr("Heaters off"), COL_CARD2, heaters_off_cb, NULL);
     lv_obj_t *r2 = plain(cc, LV_FLEX_FLOW_ROW);
-    lv_obj_t *es = ui_tile_button(r2, ICON_ESTOP, "EMERGENCY STOP", COL_ERR, estop_cb, NULL);
+    lv_obj_t *es = ui_tile_button(r2, ICON_ESTOP, ui_tr("EMERGENCY STOP"), COL_ERR, estop_cb, NULL);
     lv_obj_set_flex_flow(es, LV_FLEX_FLOW_ROW);   /* wide bar: icon beside the text */
     lv_obj_set_style_pad_gap(es, 16, 0);
     lv_obj_set_height(es, 84);
     lv_obj_set_style_text_font(lv_obj_get_child(es, 1), FONT_L, 0);
+    lv_obj_set_width(lv_obj_get_child(es, 1), LV_SIZE_CONTENT); /* horizontal emergency bar */
 
 
     W.heat_card = card(right, NULL);
@@ -421,11 +422,11 @@ static void refresh_status(bool fresh)
     char b[200];
     lv_obj_set_style_bg_color(W.chip, ui_status_color(s_st.status), 0);
     lv_obj_set_style_text_color(W.chip_lbl, ui_contrast(ui_status_color(s_st.status)), 0);
-    ui_set_text(W.chip_lbl, printer_status_str(s_st.status));
+    ui_set_text(W.chip_lbl, ui_tr(printer_status_str(s_st.status)));
     bool job = s_st.status == PS_PRINTING || s_st.status == PS_PAUSED;
     bool down = s_st.status == PS_OFFLINE || s_st.status == PS_KLIPPY_DOWN;
     const char *fn = strrchr(s_st.filename, '/');
-    ui_set_text(W.file, s_st.filename[0] ? (fn ? fn + 1 : s_st.filename) : (down ? "" : "No active job"));
+    ui_set_text(W.file, ui_tr(s_st.filename[0] ? (fn ? fn + 1 : s_st.filename) : (down ? "" : "No active job")));
     bool err = down || s_st.status == PS_ERROR;
     ui_set_text(W.msg, err ? s_st.message : "");
     show(W.msg, err && s_st.message[0]);
@@ -455,7 +456,7 @@ static void refresh_status(bool fresh)
 
     show(W.btn_pause, job);
     show(W.btn_cancel, job);
-    ui_set_text(W.btn_pause_lbl, s_st.status == PS_PAUSED ? ICON_PLAY "  Resume" : ICON_PAUSE "  Pause");
+    ui_set_text(W.btn_pause_lbl, ui_tr(s_st.status == PS_PAUSED ? ICON_PLAY "  Resume" : ICON_PAUSE "  Pause"));
     lv_obj_set_style_bg_color(W.btn_pause, s_st.status == PS_PAUSED ? COL_OK : COL_WARN, 0);
     show(W.btn_restart, s_st.status == PS_KLIPPY_DOWN);
     show(W.btn_fwrestart, s_st.status == PS_KLIPPY_DOWN);
@@ -468,7 +469,7 @@ static void refresh_status(bool fresh)
         ui_set_text(r->cur, b);
         if (h->settable) {
             if (h->target > 0) snprintf(b, sizeof(b), "/ %.0f°", h->target);
-            else strcpy(b, "off");
+            else strcpy(b, ui_tr("off"));
             ui_set_text(r->tgt, b);
             lv_bar_set_value(r->bar, h->power >= 0 ? (int)(h->power * 100) : 0, LV_ANIM_OFF);
             lv_obj_set_style_text_color(r->cur, h->target > 0 ? COL_HOT : COL_TEXT, 0);
@@ -477,7 +478,7 @@ static void refresh_status(bool fresh)
 
     const mmu_info_t *m = &s_st.mmu;
     if (m->type != MMU_NONE && m->nlanes) {
-        snprintf(b, sizeof(b), ICON_MMU "  %s: %s loaded  -  see the MMU tab",
+        snprintf(b, sizeof(b), ui_tr(ICON_MMU "  %s: %s loaded  -  see the MMU tab"),
                  m->type == MMU_AFC ? "AFC" : "Happy Hare", m->current);
         ui_set_text(W.mmu_summary, b);
     } else ui_set_text(W.mmu_summary, "");
@@ -495,7 +496,7 @@ static lv_obj_t *jog_btn(lv_obj_t *parent, const char *txt, char axis, int neg, 
 static lv_obj_t *selector(lv_obj_t *parent, const char **map, int sel, lv_event_cb_t cb)
 {
     lv_obj_t *bm = lv_buttonmatrix_create(parent);
-    lv_buttonmatrix_set_map(bm, map);
+    ui_set_buttonmap(bm, map);
     lv_buttonmatrix_set_button_ctrl_all(bm, LV_BUTTONMATRIX_CTRL_CHECKABLE);
     lv_buttonmatrix_set_one_checked(bm, true);
     lv_buttonmatrix_set_button_ctrl(bm, sel, LV_BUTTONMATRIX_CTRL_CHECKED);
@@ -523,7 +524,7 @@ static void build_move(lv_obj_t *p)
     }
 
     /* jog pad */
-    lv_obj_t *jc = card(left, "JOG  (relative moves)");
+    lv_obj_t *jc = card(left, ui_tr("JOG  (relative moves)"));
     static const char *step_map[] = { "0.1", "1", "10", "50 mm", "" };
     selector(jc, step_map, s_step_i, step_cb);
     lv_obj_t *pad = plain(jc, LV_FLEX_FLOW_ROW);
@@ -551,7 +552,7 @@ static void build_move(lv_obj_t *p)
     jog_btn(zc, "Z-", 'Z', 1, 96);
 
     /* position + homing */
-    lv_obj_t *pc = card(right, "POSITION");
+    lv_obj_t *pc = card(right, ui_tr("POSITION"));
     lv_obj_t *pr = plain(pc, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(pr, LV_FLEX_ALIGN_SPACE_AROUND, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     static const char *ax[3] = { "X", "Y", "Z" };
@@ -566,16 +567,16 @@ static void build_move(lv_obj_t *p)
     lv_obj_t *hr = plain(pc, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_style_pad_gap(hr, 8, 0);
     lv_obj_set_style_pad_gap(hr, 12, 0);
-    ui_tile_button(hr, ICON_HOME, "Home all", COL_ACCENT, home_cb, "G28");
+    ui_tile_button(hr, ICON_HOME, ui_tr("Home all"), COL_ACCENT, home_cb, "G28");
     ui_tile_button(hr, ICON_HOME_AXIS, "X", COL_CARD2, home_cb, "G28 X");
     ui_tile_button(hr, ICON_HOME_AXIS, "Y", COL_CARD2, home_cb, "G28 Y");
     ui_tile_button(hr, ICON_HOME_AXIS, "Z", COL_CARD2, home_cb, "G28 Z");
     lv_obj_t *lr = plain(pc, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_style_pad_gap(lr, 8, 0);
     lv_obj_set_style_pad_gap(lr, 12, 0);
-    if (s_st.has_qgl) ui_tile_button(lr, ICON_LEVEL, "Gantry level", COL_CARD2, level_cb, "QUAD_GANTRY_LEVEL");
-    if (s_st.has_ztilt) ui_tile_button(lr, ICON_LEVEL, "Z tilt", COL_CARD2, level_cb, "Z_TILT_ADJUST");
-    ui_tile_button(lr, ICON_MOTOR_OFF, "Motors off", COL_CARD2, motors_cb, NULL);
+    if (s_st.has_qgl) ui_tile_button(lr, ICON_LEVEL, ui_tr("Gantry level"), COL_CARD2, level_cb, "QUAD_GANTRY_LEVEL");
+    if (s_st.has_ztilt) ui_tile_button(lr, ICON_LEVEL, ui_tr("Z tilt"), COL_CARD2, level_cb, "Z_TILT_ADJUST");
+    ui_tile_button(lr, ICON_MOTOR_OFF, ui_tr("Motors off"), COL_CARD2, motors_cb, NULL);
 }
 
 static void refresh_move(bool fresh)
@@ -590,7 +591,7 @@ static void refresh_move(bool fresh)
         bool h = strchr(s_st.homed, a) != NULL;
         lv_obj_set_style_text_color(W.pos[i], h ? COL_TEXT : COL_WARN, 0);
     }
-    snprintf(b, sizeof(b), "Homed: %s", s_st.homed[0] ? s_st.homed : "none (orange = not homed)");
+    snprintf(b, sizeof(b), ui_tr("Homed: %s"), s_st.homed[0] ? s_st.homed : "none (orange = not homed)");
     ui_set_text(W.homed, b);
 }
 
@@ -604,7 +605,7 @@ static void preheat_cb(lv_event_t *e)
     snprintf(g, sizeof(g), "SET_HEATER_TEMPERATURE HEATER=extruder TARGET=%d", t);
     printers_gcode(s_idx, g, "Hotend temperature", true);
     char m[48];
-    snprintf(m, sizeof(m), t ? ICON_HOTEND "  Heating hotend to %d°" : ICON_HEAT_OFF "  Hotend off", t);
+    snprintf(m, sizeof(m), ui_tr(t ? ICON_HOTEND "  Heating hotend to %d°" : ICON_HEAT_OFF "  Hotend off"), t);
     ui_toast(m);
 }
 
@@ -617,12 +618,12 @@ static const char *find_macro(const char *name)
 static void filament_macro_cb(lv_event_t *e)
 {
     const char *m = lv_event_get_user_data(e);
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
     static char g[32];
     strlcpy(g, m, sizeof(g));
     char t[80];
-    snprintf(t, sizeof(t), "Run %s?", g);
-    ui_confirm(g, t, "Run", COL_ACCENT, do_gcode, g);
+    snprintf(t, sizeof(t), ui_tr("Run %s?"), g);
+    ui_confirm(g, t, ui_tr("Run"), COL_ACCENT, do_gcode, g);
 }
 
 static void build_extrude(lv_obj_t *p)
@@ -640,7 +641,7 @@ static void build_extrude(lv_obj_t *p)
     }
 
     /* hotend */
-    lv_obj_t *hc = card(left, "HOTEND");
+    lv_obj_t *hc = card(left, ui_tr("HOTEND"));
     W.ext_temp = ui_label(hc, FONT_XXL, COL_TEXT, "--");
     W.ext_hint = ui_label(hc, FONT_S, COL_MUTED, "");
     lv_obj_t *pr = plain(hc, LV_FLEX_FLOW_ROW);
@@ -648,30 +649,30 @@ static void build_extrude(lv_obj_t *p)
     ui_tile_button(pr, ICON_HOTEND, "PLA 210°", COL_CARD2, preheat_cb, (void *)(intptr_t)210);
     ui_tile_button(pr, ICON_HOTEND, "PETG 240°", COL_CARD2, preheat_cb, (void *)(intptr_t)240);
     ui_tile_button(pr, ICON_HOTEND, "ABS 255°", COL_CARD2, preheat_cb, (void *)(intptr_t)255);
-    ui_tile_button(pr, ICON_HEAT_OFF, "Off", COL_CARD2, preheat_cb, (void *)(intptr_t)0);
+    ui_tile_button(pr, ICON_HEAT_OFF, ui_tr("Off"), COL_CARD2, preheat_cb, (void *)(intptr_t)0);
 
     /* load / unload macros if the printer has them */
     const char *lm = find_macro("LOAD_FILAMENT"), *um = find_macro("UNLOAD_FILAMENT");
     if (lm || um) {
-        lv_obj_t *mc = card(left, "FILAMENT");
+        lv_obj_t *mc = card(left, ui_tr("FILAMENT"));
         lv_obj_t *mr = plain(mc, LV_FLEX_FLOW_ROW);
         lv_obj_set_style_pad_gap(mr, 12, 0);
-        if (lm) ui_tile_button(mr, ICON_LOAD, "Load filament", COL_CARD2, filament_macro_cb, (void *)lm);
-        if (um) ui_tile_button(mr, ICON_UNLOAD, "Unload filament", COL_CARD2, filament_macro_cb, (void *)um);
+        if (lm) ui_tile_button(mr, ICON_LOAD, ui_tr("Load filament"), COL_CARD2, filament_macro_cb, (void *)lm);
+        if (um) ui_tile_button(mr, ICON_UNLOAD, ui_tr("Unload filament"), COL_CARD2, filament_macro_cb, (void *)um);
     }
 
     /* manual extrude */
-    lv_obj_t *ec = card(right, "EXTRUDE / RETRACT");
-    ui_label(ec, FONT_S, COL_MUTED, "Length");
+    lv_obj_t *ec = card(right, ui_tr("EXTRUDE / RETRACT"));
+    ui_label(ec, FONT_S, COL_MUTED, ui_tr("Length"));
     static const char *ext_map[] = { "1", "5", "10", "25", "50 mm", "" };
     selector(ec, ext_map, s_ext_i, ext_cb);
-    ui_label(ec, FONT_S, COL_MUTED, "Speed");
+    ui_label(ec, FONT_S, COL_MUTED, ui_tr("Speed"));
     static const char *spd_map[] = { "1", "2", "5", "10 mm/s", "" };
     selector(ec, spd_map, s_espd_i, espd_cb);
     lv_obj_t *er = plain(ec, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(er, 12, 0);
-    ui_tile_button(er, ICON_RETRACT, "Retract", COL_CARD2, extrude_cb, (void *)(intptr_t)-1);
-    ui_tile_button(er, ICON_EXTRUDE, "Extrude", COL_ACCENT, extrude_cb, (void *)(intptr_t)1);
+    ui_tile_button(er, ICON_RETRACT, ui_tr("Retract"), COL_CARD2, extrude_cb, (void *)(intptr_t)-1);
+    ui_tile_button(er, ICON_EXTRUDE, ui_tr("Extrude"), COL_ACCENT, extrude_cb, (void *)(intptr_t)1);
 }
 
 static void refresh_extrude(bool fresh)
@@ -685,7 +686,7 @@ static void refresh_extrude(bool fresh)
             else snprintf(b, sizeof(b), ICON_HOTEND " %.0f°", h->temp);
             ui_set_text(W.ext_temp, b);
             lv_obj_set_style_text_color(W.ext_temp, h->target > 0 ? COL_HOT : COL_TEXT, 0);
-            ui_set_text(W.ext_hint, h->temp < 170 ? ICON_ALERT "  Heat to at least 170° to extrude" : ICON_CHECK "  Hot enough to extrude");
+            ui_set_text(W.ext_hint, ui_tr(h->temp < 170 ? ICON_ALERT "  Heat to at least 170° to extrude" : ICON_CHECK "  Hot enough to extrude"));
         }
 }
 
@@ -696,11 +697,11 @@ static void build_mmu(lv_obj_t *p)
     lv_obj_t *c = card(p, NULL);
     lv_obj_t *tr = plain(c, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(tr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    W.mmu_title = ui_label(tr, FONT_L, COL_TEXT, "Multi-material");
+    W.mmu_title = ui_label(tr, FONT_L, COL_TEXT, ui_tr("Multi-material"));
     lv_obj_t *ar = plain(tr, LV_FLEX_FLOW_ROW);
     lv_obj_set_width(ar, LV_SIZE_CONTENT);
-    if (s_st.mmu.type == MMU_HAPPY_HARE) ui_button(ar, ICON_HOME_AXIS, "Home MMU", COL_CARD2, mmu_home_cb, NULL);
-    ui_button(ar, ICON_UNLOAD, "Unload", COL_WARN, mmu_unload_cb, NULL);
+    if (s_st.mmu.type == MMU_HAPPY_HARE) ui_button(ar, ICON_HOME_AXIS, ui_tr("Home MMU"), COL_CARD2, mmu_home_cb, NULL);
+    ui_button(ar, ICON_UNLOAD, ui_tr("Unload"), COL_WARN, mmu_unload_cb, NULL);
     W.mmu_info = ui_label(c, FONT_M, COL_MUTED, "");
     lv_label_set_long_mode(W.mmu_info, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(W.mmu_info, LV_PCT(100));
@@ -723,7 +724,7 @@ static void build_mmu(lv_obj_t *p)
         lv_obj_set_style_border_color(W.path_node[i], COL_BORDER, 0);
         lv_obj_set_style_bg_color(W.path_node[i], COL_CARD2, 0);
         lv_obj_remove_flag(W.path_node[i], LV_OBJ_FLAG_SCROLLABLE);
-        W.path_lbl[i] = ui_label(cell, FONT_S, COL_MUTED, names[i]);
+        W.path_lbl[i] = ui_label(cell, FONT_S, COL_MUTED, ui_tr(names[i]));
         lv_label_set_long_mode(W.path_lbl[i], LV_LABEL_LONG_DOT);
         lv_obj_set_style_max_width(W.path_lbl[i], 110, 0);
         if (i < PATH_N - 1) {
@@ -737,7 +738,7 @@ static void build_mmu(lv_obj_t *p)
         }
     }
 
-    lv_obj_t *lc = card(p, "LANES  (tap to load / unload)");
+    lv_obj_t *lc = card(p, ui_tr("LANES  (tap to load / unload)"));
     W.mmu_grid = plain(lc, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_style_pad_gap(W.mmu_grid, 10, 0);
     W.nlanes_shown = -1;
@@ -788,7 +789,7 @@ static void refresh_mmu(bool fresh)
     snprintf(b, sizeof(b), "%s%s%s", sys, same ? "" : "  -  ", same ? "" : m->unit);
     ui_set_text(W.mmu_title, b);
     static const char *stage_txt[] = { "parked in lane", "at hub/selector", "in bowden", "in extruder", "loaded to nozzle" };
-    snprintf(b, sizeof(b), "Current: %s   -   Filament %s%s%s", m->current,
+    snprintf(b, sizeof(b), ui_tr("Current: %s   -   Filament %s%s%s"), m->current,
              m->stage >= 0 && m->stage <= 4 ? stage_txt[m->stage] : (m->filament[0] ? m->filament : "unknown"),
              m->action[0] ? "   -   " : "", m->action);
     ui_set_text(W.mmu_info, b);
@@ -796,8 +797,8 @@ static void refresh_mmu(bool fresh)
     lv_color_t fc = COL_ACCENT;
     bool act = m->active_lane >= 0 && m->active_lane < m->nlanes;
     if (act && m->lanes[m->active_lane].has_color) fc = lv_color_hex(m->lanes[m->active_lane].color);
-    ui_set_text(W.path_lbl[0], act ? m->lanes[m->active_lane].name : "Lane");
-    ui_set_text(W.path_lbl[1], m->hub_name[0] ? m->hub_name : "Hub");
+    ui_set_text(W.path_lbl[0], ui_tr(act ? m->lanes[m->active_lane].name : "Lane"));
+    ui_set_text(W.path_lbl[1], ui_tr(m->hub_name[0] ? m->hub_name : "Hub"));
     for (int i = 0; i < PATH_N; i++) {
         bool lit = act && m->stage >= i;
         lv_obj_set_style_bg_color(W.path_node[i], lit ? fc : COL_CARD2, 0);
@@ -819,7 +820,7 @@ static void refresh_mmu(bool fresh)
             strlcat(b, wt, sizeof(b));
         }
         ui_set_text(w->mat, b);
-        ui_set_text(w->status, ln->loaded ? "IN TOOLHEAD" : ln->status);
+        ui_set_text(w->status, ui_tr(ln->loaded ? "IN TOOLHEAD" : ln->status));
         lv_obj_set_style_text_color(w->status, ln->loaded ? COL_OK : COL_MUTED, 0);
         if (ln->present && ln->has_color) {
             lv_obj_set_style_bg_color(w->swatch, lv_color_hex(ln->color), 0);
@@ -848,13 +849,13 @@ static void build_macro_buttons(void)
         lv_obj_set_width(l, LV_PCT(100));
         lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
     }
-    if (!s_st.nmacros) ui_label(W.macro_grid, FONT_M, COL_MUTED, "No user macros found.");
+    if (!s_st.nmacros) ui_label(W.macro_grid, FONT_M, COL_MUTED, ui_tr("No user macros found."));
 }
 
 static void build_macros(lv_obj_t *p)
 {
     lv_obj_set_flex_flow(p, LV_FLEX_FLOW_COLUMN);
-    lv_obj_t *c = card(p, "MACROS  (macros starting with _ are hidden)");
+    lv_obj_t *c = card(p, ui_tr("MACROS  (macros starting with _ are hidden)"));
     W.macro_grid = plain(c, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_style_pad_gap(W.macro_grid, 10, 0);
     build_macro_buttons();
@@ -893,13 +894,13 @@ static void build_console(lv_obj_t *p)
     lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     W.con_ta = lv_textarea_create(r);
     lv_textarea_set_one_line(W.con_ta, true);
-    lv_textarea_set_placeholder_text(W.con_ta, "Type a command, e.g. G28");
+    lv_textarea_set_placeholder_text(W.con_ta, ui_tr("Type a command, e.g. G28"));
     lv_textarea_set_max_length(W.con_ta, 190);
     lv_obj_set_flex_grow(W.con_ta, 1);
     lv_obj_set_style_text_font(W.con_ta, FONT_L, 0);
     ui_attach_keyboard(W.con_ta, LV_KEYBOARD_MODE_TEXT_UPPER);
     lv_obj_add_event_cb(W.con_ta, con_send_cb, LV_EVENT_READY, NULL);
-    ui_button(r, ICON_SEND, "Send", COL_ACCENT, con_send_cb, NULL);
+    ui_button(r, ICON_SEND, ui_tr("Send"), COL_ACCENT, con_send_cb, NULL);
     lv_obj_t *q = plain(c, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_style_pad_gap(q, 8, 0);
     static const char *quick[] = { "QUERY_ENDSTOPS", "GET_POSITION", "M115", "HELP" };
@@ -910,7 +911,7 @@ static void build_console(lv_obj_t *p)
     }
 
     lv_obj_t *lc = card(p, NULL);
-    W.con_status = ui_label(lc, FONT_S, COL_MUTED, "Loading console...");
+    W.con_status = ui_label(lc, FONT_S, COL_MUTED, ui_tr("Loading console..."));
     W.con_log = plain(lc, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_gap(W.con_log, 4, 0);
     if (!s_con) s_con = heap_caps_malloc(CONSOLE_MAX * sizeof(con_line_t), MALLOC_CAP_SPIRAM);
@@ -943,8 +944,8 @@ static void refresh_console(bool fresh)
         lv_obj_set_width(lb, LV_PCT(100));
     }
     char st[48];
-    snprintf(st, sizeof(st), "%d recent lines  -  newest first", n);
-    ui_set_text(W.con_status, n ? st : "Console is empty");
+    snprintf(st, sizeof(st), ui_tr("%d recent lines  -  newest first"), n);
+    ui_set_text(W.con_status, ui_tr(n ? st : "Console is empty"));
 }
 
 /* ── SYSTEM tab ──────────────────────────────────────────────────────── */
@@ -980,9 +981,9 @@ static void svc_cb(lv_event_t *e)
     strlcpy(s_pending.name, s_svc[i].name, sizeof(s_pending.name));
     if (cmd == CMD_SERVICE_START) { do_pending(NULL); return; }
     char t[120];
-    snprintf(t, sizeof(t), "%s the %s service?", cmd == CMD_SERVICE_STOP ? "Stop" : "Restart", s_svc[i].name);
-    ui_confirm(cmd == CMD_SERVICE_STOP ? "Stop service?" : "Restart service?", t,
-               cmd == CMD_SERVICE_STOP ? "Stop" : "Restart", cmd == CMD_SERVICE_STOP ? COL_ERR : COL_WARN, do_pending, NULL);
+    snprintf(t, sizeof(t), ui_tr("%s the %s service?"), cmd == CMD_SERVICE_STOP ? "Stop" : "Restart", s_svc[i].name);
+    ui_confirm(ui_tr(cmd == CMD_SERVICE_STOP ? "Stop service?" : "Restart service?"), t,
+               ui_tr(cmd == CMD_SERVICE_STOP ? "Stop" : "Restart"), cmd == CMD_SERVICE_STOP ? COL_ERR : COL_WARN, do_pending, NULL);
 }
 
 static lv_obj_t *icon_btn(lv_obj_t *parent, const char *icon, lv_color_t bg, lv_event_cb_t cb, intptr_t u)
@@ -1023,7 +1024,7 @@ static void build_svc_rows(int n)
         lv_obj_set_style_pad_ver(chip, 4, 0);
         lv_color_t cc = running ? COL_OK : failed ? COL_ERR : COL_BORDER;
         lv_obj_set_style_bg_color(chip, cc, 0);
-        ui_label(chip, FONT_S, ui_contrast(cc), running ? "Running" : failed ? "Failed" : v->active[0] ? "Stopped" : "Unknown");
+        ui_label(chip, FONT_S, ui_contrast(cc), ui_tr(running ? "Running" : failed ? "Failed" : v->active[0] ? "Stopped" : "Unknown"));
         icon_btn(r, ICON_RESTART, COL_CARD, svc_cb, (CMD_SERVICE_RESTART << 8) | i);
         if (running) icon_btn(r, ICON_CANCEL, COL_CARD, svc_cb, (CMD_SERVICE_STOP << 8) | i);
         else icon_btn(r, ICON_PLAY, COL_CARD, svc_cb, (CMD_SERVICE_START << 8) | i);
@@ -1036,19 +1037,19 @@ static void build_system(lv_obj_t *p)
     lv_obj_t *kc = card(p, "KLIPPER");
     lv_obj_t *kr = plain(kc, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(kr, 12, 0);
-    ui_tile_button(kr, ICON_RESTART, "Restart", COL_CARD2, sys_cmd_cb, (void *)CMD_KLIPPER_RESTART);
-    ui_tile_button(kr, ICON_RESTART, "Firmware restart", COL_CARD2, sys_cmd_cb, (void *)CMD_FIRMWARE_RESTART);
+    ui_tile_button(kr, ICON_RESTART, ui_tr("Restart"), COL_CARD2, sys_cmd_cb, (void *)CMD_KLIPPER_RESTART);
+    ui_tile_button(kr, ICON_RESTART, ui_tr("Firmware restart"), COL_CARD2, sys_cmd_cb, (void *)CMD_FIRMWARE_RESTART);
 
-    lv_obj_t *sc = card(p, "SERVICES");
-    W.svc_status = ui_label(sc, FONT_S, COL_MUTED, "Loading services...");
+    lv_obj_t *sc = card(p, ui_tr("SERVICES"));
+    W.svc_status = ui_label(sc, FONT_S, COL_MUTED, ui_tr("Loading services..."));
     W.svc_list = plain(sc, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_gap(W.svc_list, 8, 0);
 
-    lv_obj_t *hc = card(p, "HOST");
+    lv_obj_t *hc = card(p, ui_tr("HOST"));
     lv_obj_t *hr = plain(hc, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(hr, 12, 0);
-    ui_tile_button(hr, ICON_RESTART, "Reboot", COL_CARD2, sys_cmd_cb, (void *)CMD_HOST_REBOOT);
-    ui_tile_button(hr, ICON_POWER, "Shut down", COL_ERR, sys_cmd_cb, (void *)CMD_HOST_SHUTDOWN);
+    ui_tile_button(hr, ICON_RESTART, ui_tr("Reboot"), COL_CARD2, sys_cmd_cb, (void *)CMD_HOST_REBOOT);
+    ui_tile_button(hr, ICON_POWER, ui_tr("Shut down"), COL_ERR, sys_cmd_cb, (void *)CMD_HOST_SHUTDOWN);
 
     W.mver = UINT32_MAX;
     machine_start_services(s_idx);
@@ -1064,7 +1065,7 @@ static void refresh_system(bool fresh)
     int n = machine_services(s_svc, SVC_MAX);
     if (n < 0) return;
     build_svc_rows(n);
-    ui_set_text(W.svc_status, n ? "Services managed by Moonraker" : "Moonraker lists no services");
+    ui_set_text(W.svc_status, ui_tr(n ? "Services managed by Moonraker" : "Moonraker lists no services"));
 }
 
 /* ── TUNE tab ────────────────────────────────────────────────────────── */
@@ -1087,7 +1088,7 @@ static void slider_label(int k, int v)
 {
     static const char *names[3] = { ICON_SPEED "  Speed", ICON_EXTRUDE "  Flow", ICON_FAN "  Part fan" };
     char t[48];
-    snprintf(t, sizeof(t), "%s   %d%%", names[k], v);
+    snprintf(t, sizeof(t), "%s   %d%%", ui_tr(names[k]), v);
     ui_set_text(W.sl_lbl[k], t);
 }
 
@@ -1149,18 +1150,18 @@ static void build_tune(lv_obj_t *p)
         lv_obj_set_width(left, w / 2);
         lv_obj_set_width(right, w - w / 2);
     }
-    lv_obj_t *zc = card(left, "Z OFFSET  (babystep)");
+    lv_obj_t *zc = card(left, ui_tr("Z OFFSET  (babystep)"));
     W.z_lbl = ui_label(zc, FONT_XXL, COL_TEXT, "--");
     static const char *zmap[] = { "0.005", "0.01", "0.025", "0.05 mm", "" };
     selector(zc, zmap, s_zstep_i, zstep_cb);
     lv_obj_t *zr = plain(zc, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(zr, 12, 0);
-    ui_tile_button(zr, ICON_DOWN, "Lower (closer)", COL_CARD2, z_cb, (void *)(intptr_t)-1);
-    ui_tile_button(zr, ICON_UP, "Raise", COL_CARD2, z_cb, (void *)(intptr_t)1);
+    ui_tile_button(zr, ICON_DOWN, ui_tr("Lower (closer)"), COL_CARD2, z_cb, (void *)(intptr_t)-1);
+    ui_tile_button(zr, ICON_UP, ui_tr("Raise"), COL_CARD2, z_cb, (void *)(intptr_t)1);
     lv_obj_t *rr = plain(zc, LV_FLEX_FLOW_ROW);
-    lv_obj_t *rz = ui_button(rr, ICON_RESTART, "Reset to 0", COL_CARD2, z_cb, (void *)(intptr_t)0);
+    lv_obj_t *rz = ui_button(rr, ICON_RESTART, ui_tr("Reset to 0"), COL_CARD2, z_cb, (void *)(intptr_t)0);
     lv_obj_set_flex_grow(rz, 1);
-    lv_obj_t *hint = ui_label(zc, FONT_S, COL_MUTED, "Babystepping is temporary. Save it in your printer's config to keep it.");
+    lv_obj_t *hint = ui_label(zc, FONT_S, COL_MUTED, ui_tr("Babystepping is temporary. Save it in your printer's config to keep it."));
     lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(hint, LV_PCT(100));
 
@@ -1195,9 +1196,9 @@ static hist_job_t *s_hist;
 static void build_history(lv_obj_t *p)
 {
     lv_obj_set_flex_flow(p, LV_FLEX_FLOW_COLUMN);
-    lv_obj_t *tc = card(p, "TOTALS");
-    W.hist_tot = ui_label(tc, FONT_L, COL_TEXT, "Loading history...");
-    lv_obj_t *lc = card(p, "RECENT JOBS");
+    lv_obj_t *tc = card(p, ui_tr("TOTALS"));
+    W.hist_tot = ui_label(tc, FONT_L, COL_TEXT, ui_tr("Loading history..."));
+    lv_obj_t *lc = card(p, ui_tr("RECENT JOBS"));
     W.hist_list = plain(lc, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_gap(W.hist_list, 8, 0);
     if (!s_hist) s_hist = heap_caps_malloc(HIST_MAX * sizeof(hist_job_t), MALLOC_CAP_SPIRAM);
@@ -1217,7 +1218,7 @@ static void refresh_history(bool fresh)
     if (n < 0) return;
     char a[24], b[160];
     ui_fmt_duration(a, sizeof(a), tot.print_s);
-    snprintf(b, sizeof(b), ICON_PRINTER " %d jobs     " ICON_CLOCK " %s printing     " ICON_SPOOL " %.1f m filament",
+    snprintf(b, sizeof(b), ui_tr(ICON_PRINTER " %d jobs     " ICON_CLOCK " %s printing     " ICON_SPOOL " %.1f m filament"),
              tot.jobs, a, tot.filament_mm / 1000);
     ui_set_text(W.hist_tot, b);
     lv_obj_clean(W.hist_list);
@@ -1251,7 +1252,7 @@ static void refresh_history(bool fresh)
         time_t t = (time_t)h->start;
         struct tm tm;
         localtime_r(&t, &tm);
-        strftime(d, sizeof(d), "%d %b %Y, %H:%M", &tm);
+        strftime(d, sizeof(d), ui_tr("%d %b %Y, %H:%M"), &tm);
         ui_fmt_duration(dur, sizeof(dur), h->print_s);
         snprintf(b, sizeof(b), "%s  -  %s  -  %.2f m  -  %s", d, dur, h->filament_mm / 1000,
                  ok ? "Completed" : cancel ? "Cancelled" : running ? "Printing" : h->status);
@@ -1259,7 +1260,7 @@ static void refresh_history(bool fresh)
         lv_label_set_long_mode(l2, LV_LABEL_LONG_DOT);
         lv_obj_set_width(l2, LV_PCT(100));
     }
-    if (!n) ui_label(W.hist_list, FONT_M, COL_MUTED, "No print history yet.");
+    if (!n) ui_label(W.hist_list, FONT_M, COL_MUTED, ui_tr("No print history yet."));
 }
 
 /* ── MESH tab ────────────────────────────────────────────────────────── */
@@ -1278,12 +1279,12 @@ static void mesh_load_cb(lv_event_t *e)
 
 static void mesh_cal_cb(lv_event_t *e)
 {
-    if (busy_printing()) { ui_toast("Not while printing"); return; }
+    if (busy_printing()) { ui_toast(ui_tr("Not while printing")); return; }
     bool homed = strchr(s_st.homed, 'x') && strchr(s_st.homed, 'y') && strchr(s_st.homed, 'z');
     strlcpy(s_mesh_cmd, homed ? "BED_MESH_CALIBRATE" : "G28\nBED_MESH_CALIBRATE", sizeof(s_mesh_cmd));
-    ui_confirm("Calibrate bed mesh?", homed ? "The printer probes the bed. This takes a few minutes."
-                                            : "The printer homes, then probes the bed. This takes a few minutes.",
-               "Calibrate", COL_ACCENT, do_mesh_cmd, NULL);
+    ui_confirm(ui_tr("Calibrate bed mesh?"), ui_tr(homed ? "The printer probes the bed. This takes a few minutes."
+                                            : "The printer homes, then probes the bed. This takes a few minutes."),
+               ui_tr("Calibrate"), COL_ACCENT, do_mesh_cmd, NULL);
 }
 
 static void mesh_clear_cb(lv_event_t *e)
@@ -1296,9 +1297,9 @@ static void build_mesh(lv_obj_t *p)
 {
     lv_obj_set_flex_flow(p, LV_FLEX_FLOW_ROW_WRAP);
     int w = panel_width() - 16;
-    lv_obj_t *mc = card(p, "BED MESH");
+    lv_obj_t *mc = card(p, ui_tr("BED MESH"));
     lv_obj_set_width(mc, ui_is_portrait() ? LV_PCT(100) : w * 60 / 100);
-    W.mesh_info = ui_label(mc, FONT_M, COL_TEXT, "Loading mesh...");
+    W.mesh_info = ui_label(mc, FONT_M, COL_TEXT, ui_tr("Loading mesh..."));
     lv_label_set_long_mode(W.mesh_info, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(W.mesh_info, LV_PCT(100));
     /* canvas height: what's left of the panel below the info line and toolbar */
@@ -1307,14 +1308,14 @@ static void build_mesh(lv_obj_t *p)
     if (vh > 470) vh = 470;
     W.mesh_grid = mesh_view_create(mc, vh);
 
-    lv_obj_t *ac = card(p, "PROFILES");
+    lv_obj_t *ac = card(p, ui_tr("PROFILES"));
     lv_obj_set_width(ac, ui_is_portrait() ? LV_PCT(100) : w - w * 60 / 100);
     W.mesh_prof = plain(ac, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_gap(W.mesh_prof, 8, 0);
     lv_obj_t *br = plain(ac, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(br, 12, 0);
-    ui_tile_button(br, ICON_MESH, "Calibrate", COL_ACCENT, mesh_cal_cb, NULL);
-    ui_tile_button(br, ICON_CLOSE, "Clear", COL_CARD2, mesh_clear_cb, NULL);
+    ui_tile_button(br, ICON_MESH, ui_tr("Calibrate"), COL_ACCENT, mesh_cal_cb, NULL);
+    ui_tile_button(br, ICON_CLOSE, ui_tr("Clear"), COL_CARD2, mesh_clear_cb, NULL);
     if (!s_mesh) s_mesh = heap_caps_malloc(sizeof(mesh_t), MALLOC_CAP_SPIRAM);
     W.mver = UINT32_MAX;
     machine_start_mesh(s_idx);
@@ -1331,12 +1332,12 @@ static void refresh_mesh(bool fresh)
     mesh_t *m = s_mesh;
     char b[160];
     if (m->rows < 2) {
-        ui_set_text(W.mesh_info, ICON_INFO "  No mesh loaded. Load a profile or calibrate.");
+        ui_set_text(W.mesh_info, ui_tr(ICON_INFO "  No mesh loaded. Load a profile or calibrate."));
     } else {
         float lo = m->z[0][0], hi = lo;
         for (int r = 0; r < m->rows; r++)
             for (int c = 0; c < m->cols; c++) { if (m->z[r][c] < lo) lo = m->z[r][c]; if (m->z[r][c] > hi) hi = m->z[r][c]; }
-        snprintf(b, sizeof(b), "Profile: %s   -   %dx%d points   -   range %.3f mm (%.3f to %+.3f)",
+        snprintf(b, sizeof(b), ui_tr("Profile: %s   -   %dx%d points   -   range %.3f mm (%.3f to %+.3f)"),
                  m->profile[0] ? m->profile : "(unsaved)", m->cols, m->rows, hi - lo, lo, hi);
         ui_set_text(W.mesh_info, b);
     }
@@ -1348,7 +1349,7 @@ static void refresh_mesh(bool fresh)
         lv_obj_t *bt = ui_button(W.mesh_prof, ICON_MESH, b, active ? COL_OK : COL_CARD2, mesh_load_cb, (void *)(intptr_t)i);
         lv_obj_set_width(bt, LV_PCT(100));
     }
-    if (!m->nprofiles) ui_label(W.mesh_prof, FONT_S, COL_MUTED, "No saved profiles.");
+    if (!m->nprofiles) ui_label(W.mesh_prof, FONT_S, COL_MUTED, ui_tr("No saved profiles."));
 }
 
 /* ── tabs / sidebar ──────────────────────────────────────────────────── */
@@ -1416,9 +1417,9 @@ static void cam_cb(lv_event_t *e)
     lv_obj_set_style_pad_all(box, 20, 0);
     lv_obj_set_style_pad_gap(box, 12, 0);
     lv_obj_add_flag(box, LV_OBJ_FLAG_CLICKABLE);   /* taps inside don't close it */
-    ui_label(box, FONT_L, COL_TEXT, ICON_WEBCAM "  Choose a camera");
+    ui_label(box, FONT_L, COL_TEXT, ui_tr(ICON_WEBCAM "  Choose a camera"));
     for (int i = 0; i < s_st.nwebcams; i++) {
-        lv_obj_t *b = ui_button(box, ICON_WEBCAM, s_st.webcams[i].name[0] ? s_st.webcams[i].name : "Camera",
+        lv_obj_t *b = ui_button(box, ICON_WEBCAM, ui_tr(s_st.webcams[i].name[0] ? s_st.webcams[i].name : "Camera"),
                                 COL_CARD2, cam_pick_cb, (void *)(intptr_t)i);
         lv_obj_set_width(b, LV_PCT(100));
     }
@@ -1443,7 +1444,7 @@ static lv_obj_t *side_btn(lv_obj_t *bar, const char *sym, const char *txt, lv_ev
     lv_label_set_text(i, sym);
     lv_obj_t *l = lv_label_create(b);
     lv_obj_set_style_text_font(l, FONT_S, 0);
-    lv_label_set_text(l, txt);
+    lv_label_set_text(l, ui_tr(txt));
     lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, u);
     return b;
 }

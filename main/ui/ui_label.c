@@ -114,8 +114,8 @@ uint8_t *ui_label_tspl(const ui_label_t *in, size_t *len_out)
     lv_area_t ra = { tx, y, x1, y + 1 };
     lv_draw_rect(&layer, &r, &ra);
     y += 8;
-    if (in->ext_temp > 0) { snprintf(t, sizeof(t), "Nozzle %d°C", in->ext_temp); y += draw_text(&layer, t, fb, tx, y, tw) + 2; }
-    if (in->bed_temp > 0) { snprintf(t, sizeof(t), "Bed %d°C", in->bed_temp); y += draw_text(&layer, t, fb, tx, y, tw) + 4; }
+    if (in->ext_temp > 0) { snprintf(t, sizeof(t), ui_tr("Nozzle %d°C"), in->ext_temp); y += draw_text(&layer, t, fb, tx, y, tw) + 2; }
+    if (in->bed_temp > 0) { snprintf(t, sizeof(t), ui_tr("Bed %d°C"), in->bed_temp); y += draw_text(&layer, t, fb, tx, y, tw) + 4; }
     draw_text(&layer, in->foot, FONT_M, tx, y, tw);
     lv_canvas_finish_layer(cv, &layer);
 
@@ -172,15 +172,15 @@ static void print_now(const ui_label_t *l)
 {
     size_t len;
     uint8_t *d = ui_label_tspl(l, &len);
-    if (!d) { ui_toast(ICON_ALERT "  Out of memory"); return; }
+    if (!d) { ui_toast(ui_tr(ICON_ALERT "  Out of memory")); return; }
     s_watch_seq = label_seq();
     bool ok = label_print(d, len);
     heap_caps_free(d);
-    if (!ok) { ui_toast(ICON_ALERT "  A label is already printing"); return; }
+    if (!ok) { ui_toast(ui_tr(ICON_ALERT "  A label is already printing")); return; }
     label_cfg_t c;
     label_cfg_get(&c);
     char m[80];
-    snprintf(m, sizeof(m), ICON_SPOOL "  Printing on %s...", c.name);
+    snprintf(m, sizeof(m), ui_tr(ICON_SPOOL "  Printing on %s..."), c.name);
     ui_toast(m);
     if (!s_watch) s_watch = lv_timer_create(watch_cb, 300, NULL);
 }
@@ -231,7 +231,7 @@ static void ch_pick(lv_event_t *e)
     cfg.addr_type = c->dev[i].addr_type;
     label_cfg_set(&cfg);
     char m[80];
-    snprintf(m, sizeof(m), ICON_CHECK "  Label printer: %s", cfg.name);
+    snprintf(m, sizeof(m), ui_tr(ICON_CHECK "  Label printer: %s"), cfg.name);
     ui_toast(m);
     void (*done)(void *) = c->done;
     void *user = c->user;
@@ -250,9 +250,9 @@ static void ch_tick(lv_timer_t *t)
     c->n = label_scan_results(c->dev, LABEL_SCAN_MAX);
     if (st == LABEL_SCANNING || st == LABEL_STARTING) {
         char s[120];
-        snprintf(s, sizeof(s), "%s  %d found so far. Turn the printer on and keep it close.", m, c->n);
+        snprintf(s, sizeof(s), ui_tr("%s  %d found so far. Turn the printer on and keep it close."), m, c->n);
         lv_label_set_text(c->status, s);
-    } else lv_label_set_text(c->status, st == LABEL_ERROR ? m : c->n ? "Tap your printer." : "Nothing found. Is the printer on? Tap Search again.");
+    } else lv_label_set_text(c->status, ui_tr(st == LABEL_ERROR ? m : c->n ? "Tap your printer." : "Nothing found. Is the printer on? Tap Search again."));
     /* redraw when the list or its order changes */
     uint32_t sig = c->n;
     for (int i = 0; i < c->n; i++) sig = sig * 31 + c->dev[i].addr[0] + (c->dev[i].addr[1] << 8);
@@ -314,11 +314,11 @@ void ui_label_choose(void (*done)(void *user), void *user)
     lv_obj_set_flex_flow(hr, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(hr, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_remove_flag(hr, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_t *tl = ui_label(hr, FONT_L, COL_TEXT, ICON_SPOOL "  Choose the label printer");
+    lv_obj_t *tl = ui_label(hr, FONT_L, COL_TEXT, ui_tr(ICON_SPOOL "  Choose the label printer"));
     lv_obj_set_flex_grow(tl, 1);
-    ui_button(hr, ICON_SEARCH, "Search", COL_CARD2, ch_rescan, NULL);
-    ui_button(hr, ICON_CLOSE, "Cancel", COL_CARD2, ch_close, NULL);
-    c->status = ui_label(b, FONT_S, COL_MUTED, "Starting Bluetooth...");
+    ui_button(hr, ICON_SEARCH, ui_tr("Search"), COL_CARD2, ch_rescan, NULL);
+    ui_button(hr, ICON_CLOSE, ui_tr("Cancel"), COL_CARD2, ch_close, NULL);
+    c->status = ui_label(b, FONT_S, COL_MUTED, ui_tr("Starting Bluetooth..."));
     lv_label_set_long_mode(c->status, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(c->status, LV_PCT(100));
     c->list = lv_obj_create(b);
@@ -339,11 +339,11 @@ void ui_label_test(void)
 {
     ui_label_t l = {0};
     strcpy(l.qr, "web+spoolman:s-0");
-    strcpy(l.name, "Test label");
+    strcpy(l.name, ui_tr("Test label"));
     strcpy(l.sub, "PLA  -  Klipper Screen");
     l.ext_temp = 210;
     l.bed_temp = 60;
     strcpy(l.note, "#FF6600");
-    strcpy(l.foot, "Spool #0");
+    strcpy(l.foot, ui_tr("Spool #0"));
     ui_label_print(&l);
 }

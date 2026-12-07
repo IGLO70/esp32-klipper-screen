@@ -14,6 +14,7 @@
  * all freed when this page closes.
  */
 #include "ui.h"
+#include "app_settings.h"
 #include "icons.h"
 #include <stdio.h>
 #include <string.h>
@@ -126,7 +127,7 @@ static void field_help(lv_obj_t *b)
 {
     const char *help = lv_obj_get_user_data(b);
     if (!help) return;
-    lv_obj_t *h = ui_label(b, FONT_S, COL_MUTED, help);
+    lv_obj_t *h = ui_label(b, FONT_S, COL_MUTED, ui_tr(help));
     lv_label_set_long_mode(h, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(h, LV_PCT(100));
 }
@@ -280,7 +281,7 @@ static void fmt_iso(time_t t, char *out, size_t cap)
 
 static void date_label(lv_obj_t *l, time_t t)
 {
-    if (!t) { lv_label_set_text(l, "Select date"); lv_obj_set_style_text_color(l, COL_MUTED, 0); return; }
+    if (!t) { lv_label_set_text(l, ui_tr("Select date")); lv_obj_set_style_text_color(l, COL_MUTED, 0); return; }
     struct tm tm;
     localtime_r(&t, &tm);
     char b[32];
@@ -296,7 +297,7 @@ static void vendor_show(void)
     spool_item_t v;
     if (F->vendor_new[0]) {
         char t[96];
-        snprintf(t, sizeof(t), "%s  (new)", F->vendor_new);
+        snprintf(t, sizeof(t), ui_tr("%s  (new)"), F->vendor_new);
         lv_label_set_text(F->vendor_lbl, t);
     } else if (F->vendor_id >= 0 && spoolman_item(SM_VENDOR, F->vendor_id, &v)) lv_label_set_text(F->vendor_lbl, v.name);
     else lv_label_set_text(F->vendor_lbl, "");
@@ -330,7 +331,7 @@ static void vendor_cb(lv_event_t *e)
         items[i + 1] = s_list[i].name;
         if (s_list[i].id == F->vendor_id) sel = i + 1;
     }
-    ui_pick(ICON_PRINTER "  Manufacturer", items, s_list_n + 1, sel, "New manufacturer", vendor_picked, NULL);
+    ui_pick(ui_tr(ICON_PRINTER "  Manufacturer"), items, s_list_n + 1, sel, ui_tr("New manufacturer"), vendor_picked, NULL);
     heap_caps_free(items);
 }
 
@@ -386,7 +387,9 @@ static void direction_picked(int i, const char *text, void *user)
 static void direction_cb(lv_event_t *e)
 {
     static const char *const D[] = { "Coextruded (colours side by side)", "Longitudinal (colours along the strand)" };
-    ui_pick("Multi-colour direction", D, 2, !strcmp(F->direction, "longitudinal"), NULL, direction_picked, NULL);
+    static const char *translated_d[2];
+    for (int i = 0; i < 2; i++) translated_d[i] = ui_tr(D[i]);
+    ui_pick(ui_tr("Multi-colour direction"), translated_d, 2, !strcmp(F->direction, "longitudinal"), NULL, direction_picked, NULL);
 }
 
 static void color_build(void)
@@ -405,9 +408,9 @@ static void color_build(void)
     if (F->nmcol < NMULTI) swatch(r, -1, F->nmcol);
     lv_obj_t *d = plain(F->color_box, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_gap(d, 4, 0);
-    ui_label(d, FONT_S, COL_MUTED, "Direction");
+    ui_label(d, FONT_S, COL_MUTED, ui_tr("Direction"));
     lv_obj_t *l = pick_button(d, direction_cb, NULL);
-    lv_label_set_text(l, !strcmp(F->direction, "longitudinal") ? "Longitudinal" : "Coextruded");
+    lv_label_set_text(l, ui_tr(!strcmp(F->direction, "longitudinal") ? "Longitudinal" : "Coextruded"));
 }
 
 static void color_tab_cb(lv_event_t *e)
@@ -423,7 +426,7 @@ static void color_tab_cb(lv_event_t *e)
 static lv_obj_t *segmented(lv_obj_t *parent, const char *const *map, int sel, int w, lv_event_cb_t cb)
 {
     lv_obj_t *m = lv_buttonmatrix_create(parent);
-    lv_buttonmatrix_set_map(m, map);
+    ui_set_buttonmap(m, map);
     lv_buttonmatrix_set_button_ctrl_all(m, LV_BUTTONMATRIX_CTRL_CHECKABLE);
     lv_buttonmatrix_set_one_checked(m, true);
     lv_buttonmatrix_set_button_ctrl(m, sel, LV_BUTTONMATRIX_CTRL_CHECKED);
@@ -462,7 +465,7 @@ static void material_cb(lv_event_t *e)
         items[i] = s_mats[i].material;
         if (!strcasecmp(items[i], lv_textarea_get_text(F->ta_material))) sel = i;
     }
-    ui_pick("Material", items, s_nmats, sel, "Other material", material_picked, NULL);
+    ui_pick(ui_tr("Material"), items, s_nmats, sel, ui_tr("Other material"), material_picked, NULL);
     heap_caps_free(items);
 }
 
@@ -531,7 +534,7 @@ static void filament_cb(lv_event_t *e)
         if (f->id == F->filament_id) sel = n;
         n++;
     }
-    ui_pick(ICON_SPOOL "  Filament", (const char *const *)items, n, sel, NULL, filament_picked, NULL);
+    ui_pick(ui_tr(ICON_SPOOL "  Filament"), (const char *const *)items, n, sel, NULL, filament_picked, NULL);
     for (int i = 0; i < n; i++) heap_caps_free(items[i]);
     heap_caps_free(items);
 }
@@ -633,7 +636,7 @@ static void location_cb(lv_event_t *e)
         items[i] = s_locs[i];
         if (!strcmp(s_locs[i], lv_textarea_get_text(F->ta_location))) sel = i;
     }
-    ui_pick(ICON_HOME "  Location", items, n, sel, "New location", location_picked, NULL);
+    ui_pick(ui_tr(ICON_HOME "  Location"), items, n, sel, ui_tr("New location"), location_picked, NULL);
 }
 
 /* ── extra fields ────────────────────────────────────────────────────── */
@@ -698,7 +701,7 @@ static void build_extras(void)
     if (!F->nxf) return;
     lv_obj_t *h = plain(F->grid, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_width(h, col_w(true));
-    ui_label(h, ui_font_bold(24), COL_TEXT, "Extra Fields");
+    ui_label(h, ui_font_bold(24), COL_TEXT, ui_tr("Extra Fields"));
     for (int i = 0; i < F->nxf; i++) {
         sm_xfield_t *x = &F->xf[i];
         F->xchoice[i] = -1;
@@ -876,7 +879,7 @@ static void ext_row_cb(lv_event_t *e)
     if (i < 0 || i >= F->ext_n) return;
     ext_apply(&F->ext_hits[i]);
     ext_close(NULL);
-    ui_toast(ICON_CHECK "  Filled in from the database - check and save");
+    ui_toast(ui_tr(ICON_CHECK "  Filled in from the database - check and save"));
 }
 
 #define EXT_SHOW 40
@@ -918,9 +921,9 @@ static void ext_search(void)
         ui_two_line(r, FONT_M, COL_TEXT, t, sub);
     }
     char st[80];
-    if (!total) snprintf(st, sizeof(st), "No matches");
-    else if (total > F->ext_n) snprintf(st, sizeof(st), "%d matches, showing %d - type more to narrow it down", total, F->ext_n);
-    else snprintf(st, sizeof(st), "%d match%s", total, total == 1 ? "" : "es");
+    if (!total) snprintf(st, sizeof(st), ui_tr("No matches"));
+    else if (total > F->ext_n) snprintf(st, sizeof(st), ui_tr("%d matches, showing %d - type more to narrow it down"), total, F->ext_n);
+    else snprintf(st, sizeof(st), ui_tr("%d match%s"), total, g_settings.language == UI_LANG_DE || total == 1 ? "" : "es");
     lv_label_set_text(F->ext_status, st);
     lv_obj_scroll_to_y(F->ext_list, 0, LV_ANIM_OFF);
 }
@@ -949,21 +952,21 @@ static void ext_open_cb(lv_event_t *e)
     lv_obj_set_style_pad_all(b, 18, 0);
     lv_obj_set_style_pad_gap(b, 10, 0);
     lv_obj_t *hr = plain(b, LV_FLEX_FLOW_ROW);
-    lv_obj_t *t = ui_label(hr, FONT_L, COL_TEXT, ICON_SEARCH "  Spoolman filament database");
+    lv_obj_t *t = ui_label(hr, FONT_L, COL_TEXT, ui_tr(ICON_SEARCH "  Spoolman filament database"));
     lv_obj_set_flex_grow(t, 1);
-    ui_button(hr, ICON_CLOSE, "Close", COL_CARD2, ext_close, NULL);
+    ui_button(hr, ICON_CLOSE, ui_tr("Close"), COL_CARD2, ext_close, NULL);
     lv_obj_t *sr = plain(b, LV_FLEX_FLOW_ROW);
     F->ext_ta = lv_textarea_create(sr);
     lv_textarea_set_one_line(F->ext_ta, true);
     lv_textarea_set_max_length(F->ext_ta, 60);
-    lv_textarea_set_placeholder_text(F->ext_ta, "e.g. esun petg black");
+    lv_textarea_set_placeholder_text(F->ext_ta, ui_tr("e.g. esun petg black"));
     lv_obj_set_width(F->ext_ta, 1);
     lv_obj_set_flex_grow(F->ext_ta, 1);
     lv_obj_set_style_text_font(F->ext_ta, FONT_L, 0);
     ui_attach_keyboard(F->ext_ta, LV_KEYBOARD_MODE_TEXT_LOWER);
     lv_obj_add_event_cb(F->ext_ta, ext_search_cb, LV_EVENT_READY, NULL);
-    ui_button(sr, ICON_SEARCH, "Search", COL_ACCENT, ext_search_cb, NULL);
-    F->ext_status = ui_label(b, FONT_S, COL_MUTED, "Downloading the database...");
+    ui_button(sr, ICON_SEARCH, ui_tr("Search"), COL_ACCENT, ext_search_cb, NULL);
+    F->ext_status = ui_label(b, FONT_S, COL_MUTED, ui_tr("Downloading the database..."));
     F->ext_list = lv_obj_create(b);
     lv_obj_set_width(F->ext_list, LV_PCT(100));
     lv_obj_set_flex_grow(F->ext_list, 1);
@@ -974,7 +977,7 @@ static void ext_open_cb(lv_event_t *e)
     lv_obj_set_flex_flow(F->ext_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_scroll_dir(F->ext_list, LV_DIR_VER);
     F->ext_pending = false;
-    if (spoolman_ext_state(NULL) == SM_OK) lv_label_set_text(F->ext_status, "Type a manufacturer, name, material or colour.");
+    if (spoolman_ext_state(NULL) == SM_OK) lv_label_set_text(F->ext_status, ui_tr("Type a manufacturer, name, material or colour."));
     lv_obj_send_event(F->ext_ta, LV_EVENT_FOCUSED, NULL);
 }
 
@@ -987,7 +990,7 @@ static void top_bar(lv_obj_t *parent, bool top)
     lv_obj_t *r = plain(parent, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(r, 12, 0);
     if (top && F->kind == SM_FILAMENT && F->mode != FM_EDIT)
-        ui_button(r, ICON_SEARCH, ui_is_portrait() ? "Database" : "Fill in from Spoolman's database", COL_CARD2, ext_open_cb, NULL);
+        ui_button(r, ICON_SEARCH, ui_tr(ui_is_portrait() ? "Database" : "Fill in from Spoolman's database"), COL_CARD2, ext_open_cb, NULL);
     if (top) {
         F->status = ui_label(r, FONT_S, COL_MUTED, "");
         lv_obj_set_flex_grow(F->status, 1);
@@ -996,29 +999,29 @@ static void top_bar(lv_obj_t *parent, bool top)
         lv_obj_set_width(sp, 1);
         lv_obj_set_flex_grow(sp, 1);
     }
-    ui_button(r, ICON_CLOSE, "Cancel", COL_CARD2, cancel_cb, NULL);
-    lv_obj_t *s = ui_button(r, ICON_SAVE, F->mode == FM_EDIT ? "Save" : "Create", COL_OK, save_cb, NULL);
+    ui_button(r, ICON_CLOSE, ui_tr("Cancel"), COL_CARD2, cancel_cb, NULL);
+    lv_obj_t *s = ui_button(r, ICON_SAVE, ui_tr(F->mode == FM_EDIT ? "Save" : "Create"), COL_OK, save_cb, NULL);
     if (top) F->save_top = s;
     else F->save_bot = s;
 }
 
 static void build_vendor(void)
 {
-    F->ta_name = add_text("Name", true, NULL, 64, false);
-    F->ta_empty = add_num("Empty Weight", false, "The weight of an empty spool from this manufacturer.", "g");
-    lv_obj_t *b = field("Comment", false, NULL, true);
+    F->ta_name = add_text(ui_tr("Name"), true, NULL, 64, false);
+    F->ta_empty = add_num(ui_tr("Empty Weight"), false, ui_tr("The weight of an empty spool from this manufacturer."), "g");
+    lv_obj_t *b = field(ui_tr("Comment"), false, NULL, true);
     F->ta_comment = text_input(b, 1024, true);
 }
 
 static void build_filament(void)
 {
-    F->ta_name = add_text("Name", false,
-                          "Filament name, to distinguish this filament type among others from the same manufacturer. "
-                          "Should contain the color for example.", 64, false);
-    lv_obj_t *b = field("Manufacturer", false, NULL, false);
+    F->ta_name = add_text(ui_tr("Name"), false,
+                          ui_tr("Filament name, to distinguish this filament type among others from the same manufacturer. "
+                          "Should contain the color for example."), 64, false);
+    lv_obj_t *b = field(ui_tr("Manufacturer"), false, NULL, false);
     F->vendor_lbl = pick_button(b, vendor_cb, NULL);
 
-    b = field("Color", false, NULL, true);
+    b = field(ui_tr("Color"), false, NULL, true);
     static const char *const CMAP[] = { "Single", "Multi", "" };
     F->color_tabs = segmented(b, CMAP, F->multi, 260, color_tab_cb);
     F->color_box = plain(b, LV_FLEX_FLOW_COLUMN);
@@ -1028,44 +1031,44 @@ static void build_filament(void)
     char cur[8], unit[12];
     spoolman_currency(cur, sizeof(cur));
     snprintf(unit, sizeof(unit), "%s", cur);
-    F->ta_price = add_num("Price", false, "Price of a full spool.", unit);
-    F->ta_density = add_num("Density", true, NULL, "g/cm³");
-    F->ta_diameter = add_num("Diameter", true, NULL, "mm");
-    F->ta_weight = add_num("Weight", false,
-                           "The filament weight of a full spool (net weight). This should not include the weight of the "
-                           "spool itself, only the filament. It is what is usually written on the packaging.", "g");
-    F->ta_spoolw = add_num("Spool Weight", false, "The weight of an empty spool. Used to determine measured weight of a spool.", "g");
-    F->ta_ext = add_num("Extruder Temp", false, NULL, "°C");
-    F->ta_bed = add_num("Bed Temp", false, NULL, "°C");
-    F->ta_article = add_text("Article Number", false, "E.g. EAN, UPC, etc.", 64, false);
-    b = field("Comment", false, NULL, true);
+    F->ta_price = add_num(ui_tr("Price"), false, ui_tr("Price of a full spool."), unit);
+    F->ta_density = add_num(ui_tr("Density"), true, NULL, "g/cm³");
+    F->ta_diameter = add_num(ui_tr("Diameter"), true, NULL, "mm");
+    F->ta_weight = add_num(ui_tr("Weight"), false,
+                           ui_tr("The filament weight of a full spool (net weight). This should not include the weight of the "
+                           "spool itself, only the filament. It is what is usually written on the packaging."), "g");
+    F->ta_spoolw = add_num(ui_tr("Spool Weight"), false, ui_tr("The weight of an empty spool. Used to determine measured weight of a spool."), "g");
+    F->ta_ext = add_num(ui_tr("Extruder Temp"), false, NULL, "°C");
+    F->ta_bed = add_num(ui_tr("Bed Temp"), false, NULL, "°C");
+    F->ta_article = add_text(ui_tr("Article Number"), false, ui_tr("E.g. EAN, UPC, etc."), 64, false);
+    b = field(ui_tr("Comment"), false, NULL, true);
     F->ta_comment = text_input(b, 1024, true);
 }
 
 static void build_spool(void)
 {
-    F->first_lbl = date_field("First Used", 0);
-    F->last_lbl = date_field("Last Used", 1);
+    F->first_lbl = date_field(ui_tr("First Used"), 0);
+    F->last_lbl = date_field(ui_tr("Last Used"), 1);
     date_label(F->first_lbl, 0);
     date_label(F->last_lbl, 0);
-    lv_obj_t *b = field("Filament", true, NULL, true);
+    lv_obj_t *b = field(ui_tr("Filament"), true, NULL, true);
     F->filament_lbl = pick_button(b, filament_cb, NULL);
 
     char cur[8];
     spoolman_currency(cur, sizeof(cur));
-    F->ta_price = add_num("Price", false, "The price of this spool. Leave empty to use the value from the filament.", cur);
-    F->ta_initial = add_num("Initial Weight", false,
-                            "The initial weight of the filament on the spool, excluding the spool itself. Leave empty to use "
-                            "the value from the filament.", "g");
-    F->ta_sweight = add_num("Empty Weight", false,
-                            "The weight of the spool when it is empty. Leave empty to use the value from the filament or the "
-                            "manufacturer.", "g");
+    F->ta_price = add_num(ui_tr("Price"), false, ui_tr("The price of this spool. Leave empty to use the value from the filament."), cur);
+    F->ta_initial = add_num(ui_tr("Initial Weight"), false,
+                            ui_tr("The initial weight of the filament on the spool, excluding the spool itself. Leave empty to use "
+                            "the value from the filament."), "g");
+    F->ta_sweight = add_num(ui_tr("Empty Weight"), false,
+                            ui_tr("The weight of the spool when it is empty. Leave empty to use the value from the filament or the "
+                            "manufacturer."), "g");
     lv_obj_add_event_cb(F->ta_initial, weight_changed, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(F->ta_sweight, weight_changed, LV_EVENT_VALUE_CHANGED, NULL);
 
-    b = field("Weight", false,
-              "Select what weight value to enter. Measured weight is only available if the spool weight is set for the "
-              "selected filament.", true);
+    b = field(ui_tr("Weight"), false,
+              ui_tr("Select what weight value to enter. Measured weight is only available if the spool weight is set for the "
+              "selected filament."), true);
     static const char *const WMAP[] = { "Used Weight", "Remaining Weight", "Measured Weight", "" };
     F->wtabs = segmented(b, WMAP, F->wmode, ui_is_portrait() ? col_w(true) : 640, wtab_cb);
     field_help(b);
@@ -1075,18 +1078,18 @@ static void build_spool(void)
 
     F->ta_location = text_with_pick("Location", "Where the spool is located if you have multiple locations where you store your spools.",
                                     64, location_cb);
-    F->ta_lot = add_text("Lot Nr", false,
-                         "Manufacturer's lot number. Can be used to ensure a print has consistent color if multiple spools are used.",
+    F->ta_lot = add_text(ui_tr("Lot Nr"), false,
+                         ui_tr("Manufacturer's lot number. Can be used to ensure a print has consistent color if multiple spools are used."),
                          64, false);
-    b = field("Comment", false, NULL, true);
+    b = field(ui_tr("Comment"), false, NULL, true);
     F->ta_comment = text_input(b, 1024, true);
     if (F->mode == FM_EDIT) {
-        b = field("Archived", false, "Archived spools are hidden from the list unless you show them.", false);
+        b = field(ui_tr("Archived"), false, ui_tr("Archived spools are hidden from the list unless you show them."), false);
         F->sw_archived = lv_switch_create(b);
         lv_obj_set_size(F->sw_archived, 80, 44);
         field_help(b);
     } else {
-        F->ta_qty = add_num("Quantity", false, "How many identical spools to create.", NULL);
+        F->ta_qty = add_num(ui_tr("Quantity"), false, ui_tr("How many identical spools to create."), NULL);
         lv_textarea_set_accepted_chars(F->ta_qty, "0123456789");
         lv_textarea_set_text(F->ta_qty, "1");
     }
@@ -1210,13 +1213,13 @@ static char *item_json(void)
     bool edit = F->mode == FM_EDIT;
     cJSON *o = cJSON_CreateObject();
     if (F->kind == SM_VENDOR) {
-        if (!lv_textarea_get_text(F->ta_name)[0]) { ui_toast(ICON_ALERT "  Enter a name"); cJSON_Delete(o); return NULL; }
+        if (!lv_textarea_get_text(F->ta_name)[0]) { ui_toast(ui_tr(ICON_ALERT "  Enter a name")); cJSON_Delete(o); return NULL; }
         j_str(o, "name", F->ta_name, false);
         j_num(o, "empty_spool_weight", F->ta_empty, false, edit);
         j_str(o, "comment", F->ta_comment, edit);
     } else if (F->kind == SM_FILAMENT) {
-        if (!(get_num(F->ta_density) > 0)) { ui_toast(ICON_ALERT "  Density is required"); cJSON_Delete(o); return NULL; }
-        if (!(get_num(F->ta_diameter) > 0)) { ui_toast(ICON_ALERT "  Diameter is required"); cJSON_Delete(o); return NULL; }
+        if (!(get_num(F->ta_density) > 0)) { ui_toast(ui_tr(ICON_ALERT "  Density is required")); cJSON_Delete(o); return NULL; }
+        if (!(get_num(F->ta_diameter) > 0)) { ui_toast(ui_tr(ICON_ALERT "  Diameter is required")); cJSON_Delete(o); return NULL; }
         j_str(o, "name", F->ta_name, edit);
         if (F->vendor_id >= 0) cJSON_AddNumberToObject(o, "vendor_id", F->vendor_id);
         else if (edit) cJSON_AddNullToObject(o, "vendor_id");
@@ -1248,7 +1251,7 @@ static char *item_json(void)
         }
         if (F->external_id[0]) cJSON_AddStringToObject(o, "external_id", F->external_id);
     } else {
-        if (F->filament_id < 0) { ui_toast(ICON_ALERT "  Choose a filament"); cJSON_Delete(o); return NULL; }
+        if (F->filament_id < 0) { ui_toast(ui_tr(ICON_ALERT "  Choose a filament")); cJSON_Delete(o); return NULL; }
         j_date(o, "first_used", F->first_used, edit);
         j_date(o, "last_used", F->last_used, edit);
         cJSON_AddNumberToObject(o, "filament_id", F->filament_id);
@@ -1262,7 +1265,7 @@ static char *item_json(void)
             cJSON_AddNumberToObject(o, "used_weight", isnan(u) ? 0 : u);
         } else {
             double r = F->wmode == 1 ? get_num(F->ta_rem) : get_num(F->ta_meas) - sw;
-            if (isnan(r)) { ui_toast(ICON_ALERT "  Enter the weight"); cJSON_Delete(o); return NULL; }
+            if (isnan(r)) { ui_toast(ui_tr(ICON_ALERT "  Enter the weight")); cJSON_Delete(o); return NULL; }
             if (r < 0) r = 0;
             cJSON_AddNumberToObject(o, "remaining_weight", r);
         }
@@ -1315,7 +1318,7 @@ static void save_cb(lv_event_t *e)
         cJSON_free(probe);
         bool ok = spoolman_job("POST", "/v1/vendor", body, 1);
         cJSON_free(body);
-        if (!ok) { ui_toast("Busy - try again"); return; }
+        if (!ok) { ui_toast(ui_tr("Busy - try again")); return; }
         F->step = 1;
         set_busy(true, "Creating the manufacturer...");
         return;
@@ -1327,7 +1330,7 @@ static void save_cb(lv_event_t *e)
 static void create(lv_obj_t *parent, int arg)
 {
     F = heap_caps_calloc(1, sizeof(form_t), MALLOC_CAP_SPIRAM);
-    if (!F) { ui_label(parent, FONT_M, COL_ERR, "Out of memory"); return; }
+    if (!F) { ui_label(parent, FONT_M, COL_ERR, ui_tr("Out of memory")); return; }
     F->kind = arg & 3;
     F->mode = (arg >> 2) & 3;
     F->id = arg >> 4;
@@ -1339,8 +1342,8 @@ static void create(lv_obj_t *parent, int arg)
 
     static const char *const NAMES[SM_KINDS] = { "spool", "filament", "manufacturer" };
     char t[64];
-    snprintf(t, sizeof(t), "New %s", NAMES[F->kind]);
-    if (F->mode == FM_EDIT) snprintf(t, sizeof(t), "Edit %s #%d", NAMES[F->kind], F->id);
+    snprintf(t, sizeof(t), ui_tr("New %s"), ui_tr(NAMES[F->kind]));
+    if (F->mode == FM_EDIT) snprintf(t, sizeof(t), ui_tr("Edit %s #%d"), ui_tr(NAMES[F->kind]), F->id);
     ui_set_title(t);
 
     lv_obj_set_style_pad_gap(parent, 14, 0);
@@ -1374,12 +1377,12 @@ static void refresh(void)
         sm_state_t es = spoolman_ext_state(&kb);
         if (es == SM_LOADING) {
             char st[64];
-            snprintf(st, sizeof(st), "Downloading the database...  %d KB", kb);
+            snprintf(st, sizeof(st), ui_tr("Downloading the database...  %d KB"), kb);
             lv_label_set_text(F->ext_status, st);
-        } else if (es == SM_ERROR) lv_label_set_text(F->ext_status, ICON_ALERT "  Couldn't download Spoolman's filament database");
+        } else if (es == SM_ERROR) lv_label_set_text(F->ext_status, ui_tr(ICON_ALERT "  Couldn't download Spoolman's filament database"));
         else if (F->ext_pending) ext_search();
         else if (!strncmp(lv_label_get_text(F->ext_status), "Downloading", 11))
-            lv_label_set_text(F->ext_status, "Type a manufacturer, name, material or colour.");
+            lv_label_set_text(F->ext_status, ui_tr("Type a manufacturer, name, material or colour."));
     }
     char msg[96];
     int id;
@@ -1419,7 +1422,7 @@ static void refresh(void)
         if (js == SM_OK) {
             static const char *const N[SM_KINDS] = { "Spool", "Filament", "Manufacturer" };
             char t[80];
-            snprintf(t, sizeof(t), ICON_CHECK "  %s #%d %s", N[F->kind], F->mode == FM_EDIT ? F->id : id,
+            snprintf(t, sizeof(t), ICON_CHECK "  %s #%d %s", ui_tr(N[F->kind]), F->mode == FM_EDIT ? F->id : id,
                      F->mode == FM_EDIT ? "saved" : "created");
             spoolman_set_focus(F->kind, F->mode == FM_EDIT ? F->id : id);
             spoolman_job_clear();

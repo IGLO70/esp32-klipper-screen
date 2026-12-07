@@ -85,9 +85,9 @@ static void open_form(int kind, int mode, int id)
 static void run(const char *method, const char *path, const char *body, int action)
 {
     spoolman_job_clear();
-    if (!spoolman_job(method, path, body, 1)) { ui_toast("Busy - try again"); return; }
+    if (!spoolman_job(method, path, body, 1)) { ui_toast(ui_tr("Busy - try again")); return; }
     s_action = action;
-    ui_set_text(s_status, "Saving...");
+    ui_set_text(s_status, ui_tr("Saving..."));
 }
 
 /* ── detail actions ──────────────────────────────────────────────────── */
@@ -96,8 +96,8 @@ static void set_active_cb(lv_event_t *e)
     int id = (int)(intptr_t)lv_event_get_user_data(e);
     spoolman_set_active(s_idx, id);
     char m[80];
-    if (id >= 0) snprintf(m, sizeof(m), ICON_SPOOL "  Spool #%d set active on %s", id, s_pname);
-    else snprintf(m, sizeof(m), ICON_SPOOL "  Active spool cleared on %s", s_pname);
+    if (id >= 0) snprintf(m, sizeof(m), ui_tr(ICON_SPOOL "  Spool #%d set active on %s"), id, s_pname);
+    else snprintf(m, sizeof(m), ui_tr(ICON_SPOOL "  Active spool cleared on %s"), s_pname);
     ui_toast(m);
 }
 
@@ -107,7 +107,7 @@ static void add_spool_cb(lv_event_t *e) { const spool_item_t *it = selected(); i
 static void new_cb(lv_event_t *e)
 {
     char err[8];
-    if (spoolman_state(err, sizeof(err)) != SM_OK) { ui_toast("Wait for Spoolman to load"); return; }
+    if (spoolman_state(err, sizeof(err)) != SM_OK) { ui_toast(ui_tr("Wait for Spoolman to load")); return; }
     open_form(s_kind, FM_NEW, 0);
 }
 
@@ -125,11 +125,11 @@ static void weigh_cb(lv_event_t *e)
     const spool_item_t *it = selected();
     if (!it) return;
     if (it->spool_g < 0) {
-        ui_toast(ICON_ALERT "  Set the empty spool weight first (spool, filament or manufacturer)");
+        ui_toast(ui_tr(ICON_ALERT "  Set the empty spool weight first (spool, filament or manufacturer)"));
         return;
     }
     char t[96];
-    snprintf(t, sizeof(t), ICON_SPOOL "  Weigh #%d (g, with spool)", it->id);
+    snprintf(t, sizeof(t), ui_tr(ICON_SPOOL "  Weigh #%d (g, with spool)"), it->id);
     float now = it->remaining_g >= 0 ? it->remaining_g + it->spool_g : 0;
     ui_numpad(t, now, NULL, 0, weighed, (void *)(intptr_t)it->id);
 }
@@ -182,11 +182,11 @@ static void delete_cb(lv_event_t *e)
     }
     static const char *const N[SM_KINDS] = { "spool", "filament", "manufacturer" };
     char title[64], text[160];
-    snprintf(title, sizeof(title), "Delete %s?", N[s_kind]);
-    snprintf(text, sizeof(text), "%s #%d \"%s\" is removed from Spoolman for good.%s", N[s_kind], it->id, it->name,
-             s_kind == SM_SPOOL ? " Archiving keeps its history instead." : "");
+    snprintf(title, sizeof(title), ui_tr("Delete %s?"), ui_tr(N[s_kind]));
+    snprintf(text, sizeof(text), ui_tr("%s #%d \"%s\" is removed from Spoolman for good.%s"), ui_tr(N[s_kind]), it->id, it->name,
+             s_kind == SM_SPOOL ? ui_tr(" Archiving keeps its history instead.") : "");
     text[0] = text[0] - 'a' + 'A';
-    ui_confirm(title, text, "Delete", COL_ERR, do_delete, (void *)(intptr_t)it->id);
+    ui_confirm(title, text, ui_tr("Delete"), COL_ERR, do_delete, (void *)(intptr_t)it->id);
 }
 
 static void qr_toggle_cb(lv_event_t *e);
@@ -315,30 +315,30 @@ static void build_detail(void)
         int v = (int)(it->remaining_g / total * 1000);
         lv_bar_set_value(bar, v < 0 ? 0 : v > 1000 ? 1000 : v, LV_ANIM_OFF);
         if (it->has_color) lv_obj_set_style_bg_color(bar, lv_color_hex(it->color), LV_PART_INDICATOR);
-        snprintf(t, sizeof(t), "%.0f g left of %.0f g", it->remaining_g, total);
+        snprintf(t, sizeof(t), ui_tr("%.0f g left of %.0f g"), it->remaining_g, total);
         ui_label(s_detail, FONT_M, COL_TEXT, t);
     }
     if (s_kind == SM_SPOOL) {
-        detail_line(s_detail, ICON_HOME, "Location", it->location);
-        detail_line(s_detail, ICON_LIST, "Lot", it->lot);
+        detail_line(s_detail, ICON_HOME, ui_tr("Location"), it->location);
+        detail_line(s_detail, ICON_LIST, ui_tr("Lot"), it->lot);
     }
     if (s_kind == SM_FILAMENT) {
         char w[48] = "";
         if (it->total_g > 0) snprintf(w, sizeof(w), ",  %.0f g", it->total_g);
         snprintf(t, sizeof(t), "%.2f mm,  %.2f g/cm³%s", it->diameter, it->density, w);
-        detail_line(s_detail, ICON_SPOOL, "Filament", t);
+        detail_line(s_detail, ICON_SPOOL, ui_tr("Filament"), t);
     }
     if (it->spool_g >= 0 && s_kind != SM_VENDOR) {
         snprintf(t, sizeof(t), "%.0f g", it->spool_g);
-        detail_line(s_detail, ICON_SPOOL, "Empty spool", t);
+        detail_line(s_detail, ICON_SPOOL, ui_tr("Empty spool"), t);
     }
     if (s_kind == SM_VENDOR && it->total_g >= 0) {
         snprintf(t, sizeof(t), "%.0f g", it->total_g);
-        detail_line(s_detail, ICON_SPOOL, "Empty spool weight", t);
+        detail_line(s_detail, ICON_SPOOL, ui_tr("Empty spool weight"), t);
     }
     if (s_kind != SM_VENDOR && (it->ext_temp || it->bed_temp)) {
-        snprintf(t, sizeof(t), "%d° nozzle  /  %d° bed", it->ext_temp, it->bed_temp);
-        detail_line(s_detail, ICON_THERMO, "Temps", t);
+        snprintf(t, sizeof(t), ui_tr("%d° nozzle  /  %d° bed"), it->ext_temp, it->bed_temp);
+        detail_line(s_detail, ICON_THERMO, ui_tr("Temps"), t);
     }
 
     char web[96];
@@ -347,13 +347,13 @@ static void build_detail(void)
         char data[160];
         bool link = s_qr_link && web[0];
         qr_data(it, data, sizeof(data));
-        qr_card(data, web[0] ? (link ? "Tap for the label code" : "Tap for a link to Spoolman") : NULL, web[0]);
+        qr_card(data, ui_tr(web[0] ? (link ? "Tap for the label code" : "Tap for a link to Spoolman") : NULL), web[0]);
     } else if (s_kind == SM_FILAMENT) {
         if (web[0]) {
             char data[160];
             snprintf(data, sizeof(data), "%s/filament/show/%d", web, it->id);
-            qr_card(data, "Opens this filament in Spoolman", false);
-        } else detail_line(s_detail, ICON_INFO, "QR code", "Spoolman's web address is unknown");
+            qr_card(data, ui_tr("Opens this filament in Spoolman"), false);
+        } else detail_line(s_detail, ICON_INFO, ui_tr("QR code"), "Spoolman's web address is unknown");
     }
 
     lv_obj_t *br = plain(s_detail, LV_FLEX_FLOW_ROW_WRAP);
@@ -361,7 +361,7 @@ static void build_detail(void)
     if (s_kind == SM_SPOOL) {
         bool active = it->id == spoolman_active_spool();
         if (!it->archived) {
-            snprintf(t, sizeof(t), "Set active on %s", s_pname);
+            snprintf(t, sizeof(t), ui_tr("Set active on %s"), s_pname);
             if (!active) action(br, ICON_CHECK, t, COL_ACCENT, set_active_cb, (void *)(intptr_t)it->id, 100);
             else action(br, ICON_CLOSE, "Clear active spool", COL_CARD2, set_active_cb, (void *)(intptr_t)-1, 100);
         }
@@ -448,7 +448,7 @@ static void build_list(void)
         char rem[24] = "", sub[128] = "";
         if (s_kind == SM_SPOOL && it->remaining_g >= 0) snprintf(rem, sizeof(rem), "%.0f g", it->remaining_g);
         if (s_kind == SM_VENDOR) {
-            if (it->total_g >= 0) snprintf(sub, sizeof(sub), "Empty spool %.0f g", it->total_g);
+            if (it->total_g >= 0) snprintf(sub, sizeof(sub), ui_tr("Empty spool %.0f g"), it->total_g);
         } else {
             const char *parts[] = { it->vendor, it->material, rem, it->location, it->archived ? "archived" : "" };
             for (size_t p = 0; p < sizeof(parts) / sizeof(parts[0]); p++) {
@@ -519,7 +519,7 @@ static void create(lv_obj_t *parent, int idx)
     printer_cfg_t pc;
     if (printers_get_cfg(idx, &pc)) strlcpy(s_pname, pc.name, sizeof(s_pname));
     char t[64];
-    snprintf(t, sizeof(t), "Spoolman  -  via %s", s_pname);
+    snprintf(t, sizeof(t), ui_tr("Spoolman  -  via %s"), s_pname);
     ui_set_title(t);
 
     bool portrait = ui_is_portrait();
@@ -528,7 +528,7 @@ static void create(lv_obj_t *parent, int idx)
     lv_obj_set_flex_align(top, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     static const char *map[] = { ICON_SPOOL "  Spools", ICON_MMU "  Filaments", ICON_PRINTER "  Makers", "" };
     s_tabs = lv_buttonmatrix_create(top);
-    lv_buttonmatrix_set_map(s_tabs, map);
+    ui_set_buttonmap(s_tabs, map);
     lv_buttonmatrix_set_button_ctrl_all(s_tabs, LV_BUTTONMATRIX_CTRL_CHECKABLE);
     lv_buttonmatrix_set_one_checked(s_tabs, true);
     lv_buttonmatrix_set_button_ctrl(s_tabs, s_kind, LV_BUTTONMATRIX_CTRL_CHECKED);
@@ -536,7 +536,7 @@ static void create(lv_obj_t *parent, int idx)
     lv_obj_set_style_text_font(s_tabs, FONT_M, 0);
     lv_obj_add_event_cb(s_tabs, tab_cb, LV_EVENT_VALUE_CHANGED, NULL);
     /* status: beside the tabs in landscape, on its own line in portrait (no room) */
-    s_status = ui_label(portrait ? parent : top, FONT_S, COL_MUTED, "Loading...");
+    s_status = ui_label(portrait ? parent : top, FONT_S, COL_MUTED, ui_tr("Loading..."));
     lv_label_set_long_mode(s_status, LV_LABEL_LONG_DOT);
     lv_obj_set_height(s_status, lv_font_get_line_height(FONT_S));
     if (portrait) lv_obj_set_width(s_status, LV_PCT(100));
@@ -544,9 +544,9 @@ static void create(lv_obj_t *parent, int idx)
         lv_obj_set_width(s_status, 1);
         lv_obj_set_flex_grow(s_status, 1);
     }
-    s_arch_btn = ui_button(top, ICON_SAVE, portrait ? NULL : "Archived", COL_CARD2, arch_cb, NULL);
-    ui_button(top, ICON_PLUS, portrait ? NULL : "New", COL_ACCENT, new_cb, NULL);
-    ui_button(top, ICON_RESTART, portrait ? NULL : "Reload", COL_CARD2, reload_cb, NULL);
+    s_arch_btn = ui_button(top, ICON_SAVE, ui_tr(portrait ? NULL : "Archived"), COL_CARD2, arch_cb, NULL);
+    ui_button(top, ICON_PLUS, ui_tr(portrait ? NULL : "New"), COL_ACCENT, new_cb, NULL);
+    ui_button(top, ICON_RESTART, ui_tr(portrait ? NULL : "Reload"), COL_CARD2, reload_cb, NULL);
     update_arch_btn();
 
     lv_obj_t *body = plain(parent, LV_FLEX_FLOW_ROW);
@@ -593,7 +593,7 @@ static void refresh(void)
         if (js != SM_LOADING) {
             static const char *const DONE[] = { "", ICON_CHECK "  Weight saved", ICON_CHECK "  Saved", ICON_CHECK "  Deleted" };
             char t[128];
-            if (js == SM_OK) ui_toast(DONE[s_action]);
+            if (js == SM_OK) ui_toast(ui_tr(DONE[s_action]));
             else { snprintf(t, sizeof(t), ICON_ALERT "  %s", err[0] ? err : "Spoolman request failed"); ui_toast(t); }
             if (js == SM_OK && s_action == 3) s_sel = -1;
             if (js == SM_OK && s_action == 2) s_focus_id = s_action_id;   /* just archived: keep it in view, to undo */
@@ -612,9 +612,9 @@ static void refresh(void)
     static const char *const ONE[SM_KINDS] = { "spool", "filament", "manufacturer" };
     static const char *const MANY[SM_KINDS] = { "spools", "filaments", "manufacturers" };
     char t[96];
-    if (st == SM_LOADING) snprintf(t, sizeof(t), "Loading...");
+    if (st == SM_LOADING) snprintf(t, sizeof(t), ui_tr("Loading..."));
     else if (st == SM_ERROR) snprintf(t, sizeof(t), ICON_ALERT "  %s", err);
-    else snprintf(t, sizeof(t), "%d %s", s_n, s_n == 1 ? ONE[s_kind] : MANY[s_kind]);
+    else snprintf(t, sizeof(t), "%d %s", s_n, s_n == 1 ? ui_tr(ONE[s_kind]) : ui_tr(MANY[s_kind]));
     ui_set_text(s_status, t);
 }
 

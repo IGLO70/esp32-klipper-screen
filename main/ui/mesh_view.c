@@ -519,7 +519,7 @@ lv_obj_t *mesh_view_create(lv_obj_t *parent, int height)
     lv_obj_set_flex_align(bar, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
     v->modes = lv_buttonmatrix_create(bar);
-    lv_buttonmatrix_set_map(v->modes, MODES);
+    ui_set_buttonmap(v->modes, MODES);
     lv_buttonmatrix_set_button_ctrl_all(v->modes, LV_BUTTONMATRIX_CTRL_CHECKABLE);
     lv_buttonmatrix_set_one_checked(v->modes, true);
     lv_buttonmatrix_set_button_ctrl(v->modes, s_top ? 1 : 0, LV_BUTTONMATRIX_CTRL_CHECKED);
@@ -533,9 +533,9 @@ lv_obj_t *mesh_view_create(lv_obj_t *parent, int height)
     lv_obj_set_style_text_color(v->modes, COL_TEXT, LV_PART_ITEMS);
     lv_obj_set_style_text_color(v->modes, ui_contrast(COL_ACCENT), LV_PART_ITEMS | LV_STATE_CHECKED);
     lv_obj_add_event_cb(v->modes, mode_cb, LV_EVENT_VALUE_CHANGED, v);
-    lv_obj_t *rb = ui_button(bar, ICON_RESTART, "Reset view", COL_CARD2, reset_cb, v);
+    lv_obj_t *rb = ui_button(bar, ICON_RESTART, ui_tr("Reset view"), COL_CARD2, reset_cb, v);
     lv_obj_set_style_min_height(rb, 56, 0);
-    lv_obj_t *hint = ui_label(bar, FONT_S, COL_MUTED, "Drag to turn, tap a point");
+    lv_obj_t *hint = ui_label(bar, FONT_S, COL_MUTED, ui_tr("Drag to turn, tap a point"));
     lv_label_set_long_mode(hint, LV_LABEL_LONG_DOT);
     lv_obj_set_flex_grow(hint, 1);
 

@@ -5,6 +5,7 @@
  * numpad, "abc" back to letters.
  */
 #include "ui.h"
+#include "app_settings.h"
 #include <string.h>
 #include "esp_timer.h"
 
@@ -88,6 +89,46 @@ static const char *const kb_num[] = {
     LV_SYMBOL_KEYBOARD, "0", LV_SYMBOL_LEFT, LV_SYMBOL_RIGHT, LV_SYMBOL_OK, ""
 };
 
+
+/* German layout retains ASCII symbols for passwords and adds umlauts. */
+static const char *const kb_lc_de[] = {
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", LV_SYMBOL_BACKSPACE, "\n",
+    "q", "w", "e", "r", "t", "z", "u", "i", "o", "p", "\n",
+    LV_SYMBOL_UP, "a", "s", "d", "f", "g", "h", "j", "k", "l", "\n",
+    "1#", "y", "x", "c", "v", "b", "n", "m", ".", "-", "_", "\n",
+    LV_SYMBOL_KEYBOARD, "123", LV_SYMBOL_LEFT, " ", LV_SYMBOL_RIGHT, LV_SYMBOL_OK, ""
+};
+static const char *const kb_uc_de[] = {
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", LV_SYMBOL_BACKSPACE, "\n",
+    "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", "\n",
+    LV_SYMBOL_UP, "A", "S", "D", "F", "G", "H", "J", "K", "L", "\n",
+    "1#", "Y", "X", "C", "V", "B", "N", "M", ".", "-", "_", "\n",
+    LV_SYMBOL_KEYBOARD, "123", LV_SYMBOL_LEFT, " ", LV_SYMBOL_RIGHT, LV_SYMBOL_OK, ""
+};
+static const char *const kb_caps_de[] = {
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", LV_SYMBOL_BACKSPACE, "\n",
+    "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", "\n",
+    "CAPS", "A", "S", "D", "F", "G", "H", "J", "K", "L", "\n",
+    "1#", "Y", "X", "C", "V", "B", "N", "M", ".", "-", "_", "\n",
+    LV_SYMBOL_KEYBOARD, "123", LV_SYMBOL_LEFT, " ", LV_SYMBOL_RIGHT, LV_SYMBOL_OK, ""
+};
+static const char *const kb_sym_de[] = {
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", LV_SYMBOL_BACKSPACE, "\n",
+    "+", "&", "/", "*", "=", "%", "!", "?", "#", "<", ">", "\n",
+    "\\", "@", "$", "(", ")", "{", "}", "[", "]", ";", "\"", "'", "\n",
+    "abc", "~", "^", "`", "|", ",", ".", ":", "-", "_", "\n",
+    "ä", "ö", "ü", "ß", "Ä", "Ö", "Ü", "\n",
+    LV_SYMBOL_KEYBOARD, "123", LV_SYMBOL_LEFT, " ", LV_SYMBOL_RIGHT, LV_SYMBOL_OK, ""
+};
+static const lv_buttonmatrix_ctrl_t kb_sym_ctrl_de[] = {
+    POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), CHK(6),
+    POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4),
+    POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4),
+    FN(6), POP(3), POP(3), POP(3), POP(3), POP(3), POP(3), POP(3), POP(3), POP(3),
+    POP(4), POP(4), POP(4), POP(4), POP(4), POP(4), POP(4),
+    FN(2), FN(2), CHK(2), 6, CHK(2), FN(3),
+};
+
 #define KB_CAPS LV_KEYBOARD_MODE_USER_2
 #define DOUBLE_TAP_US 450000
 static int64_t s_last_shift;
@@ -119,10 +160,10 @@ static void kb_cb(lv_event_t *e)
 
 void ui_keyboard_setup(lv_obj_t *kb)
 {
-    lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_TEXT_LOWER, kb_lc, kb_lc_ctrl);
-    lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_TEXT_UPPER, kb_uc, kb_txt_ctrl);
-    lv_keyboard_set_map(kb, KB_CAPS, kb_caps, kb_txt_ctrl);
-    lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_SPECIAL, kb_sym, kb_sym_ctrl);
+    lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_TEXT_LOWER, g_settings.language == UI_LANG_DE ? kb_lc_de : kb_lc, kb_lc_ctrl);
+    lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_TEXT_UPPER, g_settings.language == UI_LANG_DE ? kb_uc_de : kb_uc, kb_txt_ctrl);
+    lv_keyboard_set_map(kb, KB_CAPS, g_settings.language == UI_LANG_DE ? kb_caps_de : kb_caps, kb_txt_ctrl);
+    lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_SPECIAL, g_settings.language == UI_LANG_DE ? kb_sym_de : kb_sym, g_settings.language == UI_LANG_DE ? kb_sym_ctrl_de : kb_sym_ctrl);
     lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_USER_1, kb_ip, kb_ip_ctrl);
     lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_USER_3, kb_num, kb_ip_ctrl);
     lv_keyboard_set_popovers(kb, true);

@@ -1339,7 +1339,8 @@ static bool display_manager_setup_tear_buffers(esp_lv_adapter_display_node_t *no
             return false;
         }
         cfg->draw_buf_pixels = (size_t)profile->hor_res * profile->buffer_height;
-        void *buf = display_manager_alloc_draw_buffer(cfg->draw_buf_pixels * color_size, false);
+        /* Honor the requested memory pool; large partial buffers do not fit internal SRAM. */
+        void *buf = display_manager_alloc_draw_buffer(cfg->draw_buf_pixels * color_size, profile->use_psram);
         if (!buf) {
             ESP_LOGE(TAG, "alloc partial draw buffer %zu bytes failed", cfg->draw_buf_pixels * color_size);
             return false;

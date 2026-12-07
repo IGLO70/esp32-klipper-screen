@@ -24,12 +24,12 @@ static void dlg_cancel_cb(lv_event_t *e) { dlg_close(); }
 static void dlg_connect_cb(lv_event_t *e)
 {
     const char *ssid = s_dlg_ssid ? lv_textarea_get_text(s_dlg_ssid) : s_sel_ssid;
-    if (!ssid[0]) { ui_toast("Enter the network name"); return; }
+    if (!ssid[0]) { ui_toast(ui_tr("Enter the network name")); return; }
     char ss[33];
     strlcpy(ss, ssid, sizeof(ss));
     wifi_mgr_connect(ss, s_dlg_pass ? lv_textarea_get_text(s_dlg_pass) : "", true);
     char m[64];
-    snprintf(m, sizeof(m), "Connecting to %s...", ss);
+    snprintf(m, sizeof(m), ui_tr("Connecting to %s..."), ss);
     ui_toast(m);
     dlg_close();
 }
@@ -63,8 +63,8 @@ static void open_dialog(const char *ssid, bool secure)
         snprintf(t, sizeof(t), ICON_WIFI "  %s", ssid);
         ui_label(box, FONT_L, COL_TEXT, t);
     } else {
-        ui_label(box, FONT_L, COL_TEXT, "Hidden network");
-        ui_section_title(box, "NETWORK NAME (SSID)");
+        ui_label(box, FONT_L, COL_TEXT, ui_tr("Hidden network"));
+        ui_section_title(box, ui_tr("NETWORK NAME (SSID)"));
         s_dlg_ssid = lv_textarea_create(box);
         lv_textarea_set_one_line(s_dlg_ssid, true);
         lv_textarea_set_max_length(s_dlg_ssid, 32);
@@ -73,7 +73,7 @@ static void open_dialog(const char *ssid, bool secure)
         ui_attach_keyboard(s_dlg_ssid, LV_KEYBOARD_MODE_TEXT_LOWER);
     }
     if (secure) {
-        ui_section_title(box, "PASSWORD");
+        ui_section_title(box, ui_tr("PASSWORD"));
         s_dlg_pass = lv_textarea_create(box);
         lv_textarea_set_one_line(s_dlg_pass, true);
         lv_textarea_set_password_mode(s_dlg_pass, true);
@@ -83,7 +83,7 @@ static void open_dialog(const char *ssid, bool secure)
         ui_attach_keyboard(s_dlg_pass, LV_KEYBOARD_MODE_TEXT_LOWER);
         if (ssid && !strcmp(ssid, g_settings.wifi_ssid)) lv_textarea_set_text(s_dlg_pass, g_settings.wifi_pass);
         lv_obj_t *cb = lv_checkbox_create(box);
-        lv_checkbox_set_text(cb, "Show password");
+        lv_checkbox_set_text(cb, ui_tr("Show password"));
         lv_obj_set_style_text_font(cb, FONT_M, 0);
         lv_obj_add_event_cb(cb, show_pw_cb, LV_EVENT_VALUE_CHANGED, NULL);
     }
@@ -94,9 +94,9 @@ static void open_dialog(const char *ssid, bool secure)
     lv_obj_set_style_pad_all(row, 0, 0);
     lv_obj_set_style_pad_gap(row, 12, 0);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_t *c = ui_button(row, NULL, "Cancel", COL_CARD2, dlg_cancel_cb, NULL);
+    lv_obj_t *c = ui_button(row, NULL, ui_tr("Cancel"), COL_CARD2, dlg_cancel_cb, NULL);
     lv_obj_set_flex_grow(c, 1);
-    lv_obj_t *k = ui_button(row, ICON_CHECK, "Connect", COL_ACCENT, dlg_connect_cb, NULL);
+    lv_obj_t *k = ui_button(row, ICON_CHECK, ui_tr("Connect"), COL_ACCENT, dlg_connect_cb, NULL);
     lv_obj_set_flex_grow(k, 1);
     /* Focus the first field so the keyboard comes up straight away. */
     lv_obj_t *first = s_dlg_ssid ? s_dlg_ssid : s_dlg_pass;
@@ -111,10 +111,10 @@ static void ap_click(lv_event_t *e)
 
 static void hidden_cb(lv_event_t *e) { open_dialog(NULL, true); }
 static void scan_cb(lv_event_t *e) { wifi_mgr_scan_start(); s_shown = -2; }
-static void do_forget(void *u) { wifi_mgr_forget(); ui_toast("Wi-Fi forgotten"); }
+static void do_forget(void *u) { wifi_mgr_forget(); ui_toast(ui_tr("Wi-Fi forgotten")); }
 static void forget_cb(lv_event_t *e)
 {
-    ui_confirm("Forget network?", "The saved Wi-Fi credentials will be erased.", "Forget", COL_ERR, do_forget, NULL);
+    ui_confirm(ui_tr("Forget network?"), ui_tr("The saved Wi-Fi credentials will be erased."), ui_tr("Forget"), COL_ERR, do_forget, NULL);
 }
 static void done_cb(lv_event_t *e) { ui_nav_home(); }
 
@@ -136,7 +136,7 @@ static void rebuild(int n)
         ui_list_row(row, 72);
         lv_obj_add_event_cb(row, ap_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
         bool cur = !strcmp(s_aps[i].ssid, wifi_mgr_ssid()) && wifi_mgr_state() == WIFI_ST_CONNECTED;
-        ui_two_line(row, FONT_L, cur ? COL_OK : COL_TEXT, s_aps[i].ssid, cur ? "Connected" : NULL);
+        ui_two_line(row, FONT_L, cur ? COL_OK : COL_TEXT, s_aps[i].ssid, ui_tr(cur ? "Connected" : NULL));
         char r[40];
         snprintf(r, sizeof(r), "%s%s  %d dBm", s_aps[i].secure ? ICON_WIFI_LOCK "  " : "", bars(s_aps[i].rssi), s_aps[i].rssi);
         ui_label(row, FONT_S, COL_MUTED, r);
@@ -149,7 +149,7 @@ static void create(lv_obj_t *parent, int arg)
     s_shown = -2;
     s_dlg = NULL;
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
-    ui_set_title(s_first ? "Welcome - connect to Wi-Fi" : "Wi-Fi");
+    ui_set_title(ui_tr(s_first ? "Welcome - connect to Wi-Fi" : "Wi-Fi"));
 
     lv_obj_t *top = ui_card(parent);
     lv_obj_set_size(top, LV_PCT(100), LV_SIZE_CONTENT);
@@ -157,10 +157,10 @@ static void create(lv_obj_t *parent, int arg)
     lv_obj_set_flex_align(top, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     s_state = ui_label(top, FONT_M, COL_TEXT, "");
     lv_obj_set_flex_grow(s_state, 1);
-    s_scan_btn = ui_button(top, ICON_SEARCH, "Scan", COL_ACCENT, scan_cb, NULL);
-    ui_button(top, ICON_EDIT, "Hidden", COL_CARD2, hidden_cb, NULL);
-    if (g_settings.wifi_ssid[0]) ui_button(top, ICON_DELETE, "Forget", COL_CARD2, forget_cb, NULL);
-    if (s_first) ui_button(top, ICON_RIGHT, "Skip", COL_CARD2, done_cb, NULL);
+    s_scan_btn = ui_button(top, ICON_SEARCH, ui_tr("Scan"), COL_ACCENT, scan_cb, NULL);
+    ui_button(top, ICON_EDIT, ui_tr("Hidden"), COL_CARD2, hidden_cb, NULL);
+    if (g_settings.wifi_ssid[0]) ui_button(top, ICON_DELETE, ui_tr("Forget"), COL_CARD2, forget_cb, NULL);
+    if (s_first) ui_button(top, ICON_RIGHT, ui_tr("Skip"), COL_CARD2, done_cb, NULL);
 
     s_list = lv_obj_create(parent);
     lv_obj_set_size(s_list, LV_PCT(100), LV_SIZE_CONTENT);
@@ -178,15 +178,15 @@ static void refresh(void)
     char t[128];
     esp_netif_ip_info_t ip;
     if (wifi_mgr_ip(&ip)) snprintf(t, sizeof(t), ICON_CHECK "  Connected to %s  -  " IPSTR, wifi_mgr_ssid(), IP2STR(&ip.ip));
-    else if (wifi_mgr_state() == WIFI_ST_CONNECTING) snprintf(t, sizeof(t), "Connecting to %s...", wifi_mgr_ssid());
-    else snprintf(t, sizeof(t), "%s", wifi_mgr_state_str());
+    else if (wifi_mgr_state() == WIFI_ST_CONNECTING) snprintf(t, sizeof(t), ui_tr("Connecting to %s..."), wifi_mgr_ssid());
+    else snprintf(t, sizeof(t), "%s", ui_tr(wifi_mgr_state_str()));
     ui_set_text(s_state, t);
 
     if (wifi_mgr_scan_busy()) {
         if (s_shown != -1) {
             s_shown = -1;
             lv_obj_clean(s_list);
-            ui_label(s_list, FONT_M, COL_MUTED, ICON_SEARCH "  Scanning...");
+            ui_label(s_list, FONT_M, COL_MUTED, ui_tr(ICON_SEARCH "  Scanning..."));
         }
         return;
     }
@@ -194,7 +194,7 @@ static void refresh(void)
     if (n >= 0 && n != s_shown) {
         s_shown = n;
         rebuild(n);
-        if (!n) ui_label(s_list, FONT_M, COL_MUTED, "No networks found. Tap Scan to try again.");
+        if (!n) ui_label(s_list, FONT_M, COL_MUTED, ui_tr("No networks found. Tap Scan to try again."));
     }
     /* First-boot flow: once connected, continue to the home screen. */
     static int connected_ticks;

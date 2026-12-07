@@ -10,6 +10,8 @@ menu "Klipper Remote"
             bool "Waveshare ESP32-P4-WIFI6-Touch-LCD-5"
         config KR_BOARD_LCD7
             bool "Waveshare ESP32-P4-WIFI6-Touch-LCD-7"
+        config KR_BOARD_LCD7B
+            bool "Waveshare ESP32-P4-WIFI6-Touch-LCD-7B (1024x600)"
         config KR_BOARD_LCD8
             bool "Waveshare ESP32-P4-WIFI6-Touch-LCD-8"
         config KR_BOARD_LCD10
@@ -20,6 +22,7 @@ menu "Klipper Remote"
         string
         default "ESP32-P4-WIFI6-Touch-LCD-5" if KR_BOARD_LCD5
         default "ESP32-P4-WIFI6-Touch-LCD-7" if KR_BOARD_LCD7
+        default "ESP32-P4-WIFI6-Touch-LCD-7B" if KR_BOARD_LCD7B
         default "ESP32-P4-WIFI6-Touch-LCD-8" if KR_BOARD_LCD8
         default "ESP32-P4-WIFI6-Touch-LCD-10.1" if KR_BOARD_LCD10
 
@@ -29,6 +32,7 @@ menu "Klipper Remote"
         string
         default "esp32-klipper-screen-app.bin" if KR_BOARD_LCD5
         default "esp32-klipper-screen-7in-app.bin" if KR_BOARD_LCD7
+        default "esp32-klipper-screen-7b-rev1-app.bin" if KR_BOARD_LCD7B
         default "esp32-klipper-screen-8in-app.bin" if KR_BOARD_LCD8
         default "esp32-klipper-screen-10in-app.bin" if KR_BOARD_LCD10
 

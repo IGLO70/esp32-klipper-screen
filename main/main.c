@@ -1,6 +1,6 @@
 /*
  * Klipper Remote - a small KlipperScreen-style controller for several
- * Klipper/Moonraker printers, on the Waveshare ESP32-P4-WIFI6-Touch-LCD-5/7/8/10.1
+ * Klipper/Moonraker printers, on the Waveshare ESP32-P4-WIFI6-Touch-LCD-5/7/7B/8/10.1
  * (one build per board, see board.h).
  */
 #include "freertos/FreeRTOS.h"
@@ -20,6 +20,11 @@
 #include "battery.h"
 #include "board.h"
 
+#if CONFIG_KR_BOARD_LCD7B
+_Static_assert(BSP_LCD_H_RES == 1024 && BSP_LCD_V_RES == 600,
+               "lcd7b requires the 1024x600 7B BSP, not the portrait 7-inch BSP");
+#endif
+
 static const char *TAG = "main";
 void serial_console_start(void);
 
@@ -38,7 +43,9 @@ esp_lcd_panel_handle_t g_kr_panel;
 static lv_display_t *display_start(const bsp_display_cfg_t *cfg)
 {
     if (esp_lv_adapter_init(&cfg->lv_adapter_cfg) != ESP_OK) return NULL;
+#if !CONFIG_KR_BOARD_LCD7B
     if (bsp_display_brightness_init() != ESP_OK) return NULL;
+#endif /* The 7B BSP initializes brightness inside bsp_display_new(). */
     esp_lcd_panel_handle_t panel = NULL;
     esp_lcd_panel_io_handle_t io = NULL;
     if (bsp_display_new(NULL, &panel, &io) != ESP_OK) return NULL;
@@ -61,7 +68,16 @@ static lv_display_t *display_start(const bsp_display_cfg_t *cfg)
     lv_display_t *disp = esp_lv_adapter_register_display(&dc);
     if (!disp) return NULL;
     esp_lcd_touch_handle_t tp = NULL;
+#if CONFIG_KR_BOARD_LCD7B
+    const bsp_touch_config_t touch_cfg = { .flags = {
+        .swap_xy = cfg->touch_flags.swap_xy,
+        .mirror_x = cfg->touch_flags.mirror_x,
+        .mirror_y = cfg->touch_flags.mirror_y,
+    }};
+    if (bsp_touch_new(&touch_cfg, &tp) != ESP_OK) return NULL;
+#else
     if (bsp_touch_new(cfg, &tp) != ESP_OK) return NULL;
+#endif
     const esp_lv_adapter_touch_config_t tc = ESP_LV_ADAPTER_TOUCH_DEFAULT_CONFIG(disp, tp);
     if (!esp_lv_adapter_register_touch(&tc)) return NULL;
     if (esp_lv_adapter_start() != ESP_OK) return NULL;
@@ -79,10 +95,8 @@ void app_main(void)
     battery_boot_check();   /* may go straight back to sleep after a low-battery power off */
 
     static const esp_lv_adapter_rotation_t rot[4] = {
-        ESP_LV_ADAPTER_ROTATE_90,    /* landscape */
-        ESP_LV_ADAPTER_ROTATE_0,     /* portrait (native panel orientation) */
-        ESP_LV_ADAPTER_ROTATE_270,   /* landscape flipped */
-        ESP_LV_ADAPTER_ROTATE_180,   /* portrait flipped */
+        BOARD_ROTATION_LANDSCAPE, BOARD_ROTATION_PORTRAIT,
+        BOARD_ROTATION_LANDSCAPE_FLIPPED, BOARD_ROTATION_PORTRAIT_FLIPPED,
     };
     bsp_display_cfg_t cfg = {
         .lv_adapter_cfg = ESP_LV_ADAPTER_DEFAULT_CONFIG(),
@@ -91,15 +105,25 @@ void app_main(void)
         .touch_flags = { 0 },
     };
     /* The adapter rotates pixels in its flush but passes raw panel touch coordinates
-     * (native portrait, e.g. 720x1280) through, so map them into the rotated space here. esp_lcd_touch
+     * (native panel space) through, so map them into the rotated space here. esp_lcd_touch
      * applies mirror first (panel space), then swap. Derived from the adapter's
      * rotation mapping: ROTATE_90 puts logical (x,y) at panel (W-1-y, x). */
-    switch (g_settings.orientation & 3) {
-    case 0: cfg.touch_flags.mirror_x = 1; cfg.touch_flags.swap_xy = 1; break;   /* 90  */
-    case 2: cfg.touch_flags.mirror_y = 1; cfg.touch_flags.swap_xy = 1; break;   /* 270 */
-    case 3: cfg.touch_flags.mirror_x = 1; cfg.touch_flags.mirror_y = 1; break;  /* 180 */
+    switch (cfg.rotation) {
+    case ESP_LV_ADAPTER_ROTATE_90: cfg.touch_flags.mirror_x = 1; cfg.touch_flags.swap_xy = 1; break;   /* 90  */
+    case ESP_LV_ADAPTER_ROTATE_270: cfg.touch_flags.mirror_y = 1; cfg.touch_flags.swap_xy = 1; break;   /* 270 */
+    case ESP_LV_ADAPTER_ROTATE_180: cfg.touch_flags.mirror_x = 1; cfg.touch_flags.mirror_y = 1; break;  /* 180 */
     default: break;                                                             /* 0   */
     }
+#if CONFIG_KR_BOARD_LCD7B
+    /* This 7B's GT911 axes are reversed relative to the panel framebuffer.
+     * Correct native panel space before the driver's optional X/Y swap.
+     * In the default 180-degree landscape view the two inversions cancel. */
+    cfg.touch_flags.mirror_x ^= 1;
+    cfg.touch_flags.mirror_y ^= 1;
+#endif
+    ESP_LOGI(TAG, "rotation=%d touch: swap=%u mirror_x=%u mirror_y=%u",
+             (int)cfg.rotation, cfg.touch_flags.swap_xy,
+             cfg.touch_flags.mirror_x, cfg.touch_flags.mirror_y);
     cfg.lv_adapter_cfg.task_stack_size = 16 * 1024;
     lv_display_t *disp = display_start(&cfg);
     if (!disp) {

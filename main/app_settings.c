@@ -1,4 +1,5 @@
 #include "app_settings.h"
+#include "board.h"
 #include <string.h>
 #include "nvs_flash.h"
 #include "nvs.h"
@@ -12,6 +13,7 @@ static void defaults(app_settings_t *s)
     memset(s, 0, sizeof(*s));
     s->brightness = 80;
     s->orientation = 0;
+    s->language = UI_LANG_EN;
     s->poll_ms = 1000;
     s->poll_bg_ms = 3000;
     strcpy(s->tz, "UTC0");
@@ -21,8 +23,8 @@ static void defaults(app_settings_t *s)
     s->theme = 0;
     s->alert_vol = 70;
     s->alerts = 1;
-    s->bat_cap_mah = 2000;
-    s->bat_cut_mv = 3300;
+    s->bat_cap_mah = BOARD_HAS_BATTERY ? 2000 : 0;
+    s->bat_cut_mv = BOARD_HAS_BATTERY ? 3300 : 0;
     strcpy(s->device_name, "KlipperRemote");
 }
 
@@ -47,6 +49,8 @@ void settings_load(void)
     get_str(h, "name", g_settings.device_name, sizeof(g_settings.device_name));
     nvs_get_u8(h, "bright", &g_settings.brightness);
     nvs_get_u8(h, "orient", &g_settings.orientation);
+    nvs_get_u8(h, "lang", &g_settings.language);
+    if (g_settings.language > UI_LANG_DE) g_settings.language = UI_LANG_EN;
     nvs_get_u8(h, "tzauto", &g_settings.tz_auto);
     nvs_get_u8(h, "light", &g_settings.light_mode);
     nvs_get_u8(h, "thmode", &g_settings.theme_mode);
@@ -86,6 +90,7 @@ void settings_save(void)
     nvs_set_str(h, "name", g_settings.device_name);
     nvs_set_u8(h, "bright", g_settings.brightness);
     nvs_set_u8(h, "orient", g_settings.orientation);
+    nvs_set_u8(h, "lang", g_settings.language);
     nvs_set_u8(h, "tzauto", g_settings.tz_auto);
     nvs_set_u8(h, "light", g_settings.light_mode);
     nvs_set_u8(h, "thmode", g_settings.theme_mode);
