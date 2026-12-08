@@ -74,6 +74,10 @@ static void handle(char *line)
             printf("%d: %s %s:%u  %s  %.0f%%  heaters=%d mmu=%d lanes=%d cams=%d  %s\n", i, c.name, c.host, c.port,
                    printer_status_str(st.status), st.progress * 100, st.nheaters, st.mmu.type, st.mmu.nlanes,
                    st.nwebcams, st.message);
+            printf("   layer=%s%d/%d heights=%.3f/%.3f light=%s known=%d on=%d\n",
+                   st.layer_estimated ? "~" : "", st.layer, st.layer_total,
+                   st.first_layer_height, st.layer_height, st.has_light ? st.light_pin : "none",
+                   st.light_known, st.light_on);
             if (st.eta_s >= 0)
                 printf("   left %.0f min (printing %.0f min, filament %.0f/%.0f mm, slicer %.0f min, gcode bytes %lu-%lu)\n",
                        st.eta_s / 60, st.print_duration / 60, st.filament_used, st.filament_total, st.est_slicer / 60,

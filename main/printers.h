@@ -98,6 +98,8 @@ typedef struct {
     float    filament_total;      /* mm, slicer total from metadata, 0 = unknown */
     uint32_t gcode_start, gcode_end;   /* byte range of the G-code (no thumbnails/config), 0 = unknown */
     float    eta_s;               /* remaining seconds (best estimate), -1 unknown */
+    float    layer_height, first_layer_height;
+    bool     layer_estimated;
     int      layer, layer_total;  /* -1 unknown */
     float    speed_factor, extrude_factor;
 
@@ -108,6 +110,9 @@ typedef struct {
     char     homed[8];
     float    fan_speed;           /* part fan 0..1, -1 if none */
     float    z_offset;            /* gcode_move.homing_origin Z (babystep total) */
+    bool     has_light, light_known, light_on;
+    char     light_pin[8];
+    float    light_scale;
     bool     has_fan;             /* [fan] configured (M106/M107 work) */
     bool     idle_timeout_printing;
 
@@ -161,6 +166,8 @@ typedef enum {
 void printers_command(int idx, printer_cmd_t cmd, const char *gcode);
 /* G-code with a friendly name for the result toast; quiet = only toast on failure. */
 void printers_gcode(int idx, const char *gcode, const char *label, bool quiet);
+/* Toggle the discovered LED output; false if unavailable or not queued. */
+bool printers_set_light(int idx, bool on);
 /* Last command result text for the UI toast (returns true once per new result). */
 bool printers_last_result(char *out, size_t cap);
 

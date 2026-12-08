@@ -1,4 +1,7 @@
 {
+  "LIGHTING": "BELEUCHTUNG",
+  "Printer LED": "Drucker-LED",
+  "LED unavailable": "LED nicht erreichbar",
   "Network": "Netzwerk",
   "Printers": "Drucker",
   "Display": "Anzeige",

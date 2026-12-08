@@ -168,6 +168,8 @@ typedef struct {
     char *query_lite;       /* home-tile query: status, progress, temps only */
     bool have_objects;
     char last_file[160];
+    char light_pin[8];
+    float light_scale;
     /* discovered objects */
     char afc_lanes[MAX_LANES][48];
     int  nafc_lanes;
@@ -271,9 +273,12 @@ static bool discover_objects(poll_ctx_t *c)
     q_append(&q, &cap, "virtual_sdcard", "progress,is_active,file_position");
     q_append(&q, &cap, "display_status", "progress,message");
     q_append(&q, &cap, "toolhead", "homed_axes,position,extruder");
-    q_append(&q, &cap, "gcode_move", "speed_factor,extrude_factor,homing_origin");
+    q_append(&q, &cap, "gcode_move", "speed_factor,extrude_factor,homing_origin,gcode_position");
     q_append(&q, &cap, "idle_timeout", "state");
 
+    q_append(&ql, &lcap, "gcode_move", "gcode_position");
+    c->light_pin[0] = 0;
+    c->light_scale = 1;
     c->nheaters = 0;
     c->nmacros = 0;
     c->has_qgl = c->has_ztilt = c->has_bed_mesh = false;
@@ -308,6 +313,10 @@ static bool discover_objects(poll_ctx_t *c)
             c->has_ztilt = true;
         } else if (!strcmp(o, "bed_mesh")) {
             c->has_bed_mesh = true;
+        } else if (!strcasecmp(o, "output_pin LED")) {
+            strlcpy(c->light_pin, o + 11, sizeof(c->light_pin));
+            q_append(&q, &cap, o, "value");
+            q_append(&ql, &lcap, o, "value");
         } else if (!strcmp(o, "fan")) {
             has_fan = true;
             q_append(&q, &cap, o, "speed");
@@ -327,6 +336,17 @@ static bool discover_objects(poll_ctx_t *c)
     qsort(c->heaters, c->nheaters, sizeof(heater_t), heater_cmp);
     qsort(c->macros, c->nmacros, sizeof(c->macros[0]), (int (*)(const void *, const void *))strcasecmp);
     cJSON_Delete(j);
+    if (c->light_pin[0]) {
+        cJSON *cfg = NULL;
+        if (get_json(c, "/printer/objects/query?configfile=settings", &cfg, 5000) == 200) {
+            const cJSON *settings = cJSON_GetObjectItem(cJSON_GetObjectItem(cJSON_GetObjectItem(cfg, "result"), "status"), "configfile");
+            const cJSON *pin = cJSON_GetObjectItem(cJSON_GetObjectItem(settings, "settings"), "output_pin led");
+            double scale = jnum(pin, "scale", 1);
+            if (!pin || jhas(pin, "static_value") || !isfinite(scale) || scale <= 0) c->light_pin[0] = 0;
+            else c->light_scale = scale;
+        } else c->light_pin[0] = 0;
+        cJSON_Delete(cfg);
+    }
     if (c->mmu != MMU_AFC) c->nafc_lanes = 0;
     free(c->query);
     free(c->query_lite);
@@ -486,6 +506,8 @@ static void fetch_metadata(poll_ctx_t *c, printer_state_t *s)
     cJSON *j;
     if (get_json(c, path, &j, 5000) != 200 || !j) { cJSON_Delete(j); return; }
     const cJSON *r = cJSON_GetObjectItem(j, "result");
+    s->layer_height = jnum(r, "layer_height", 0);
+    s->first_layer_height = jnum(r, "first_layer_height", 0);
     s->est_slicer = jnum(r, "estimated_time", 0);
     s->filament_total = jnum(r, "filament_total", 0);
     double gs = jnum(r, "gcode_start_byte", 0), ge = jnum(r, "gcode_end_byte", 0);
@@ -631,6 +653,9 @@ static void poll_once(poll_ctx_t *c)
         s->has_ztilt = c->has_ztilt;
         s->has_bed_mesh = c->has_bed_mesh;
         s->has_fan = c->has_fan;
+        s->has_light = c->light_pin[0] != 0;
+        strlcpy(s->light_pin, c->light_pin, sizeof(s->light_pin));
+        s->light_scale = c->light_scale;
         LOCK();
         c->slot->st.nwebcams = s->nwebcams;
         memcpy(c->slot->st.webcams, s->webcams, sizeof(s->webcams));
@@ -671,6 +696,9 @@ static void poll_once(poll_ctx_t *c)
     char pmsg[120] = "";
     jstr(ps, "message", pmsg, sizeof(pmsg));
     const cJSON *info = cJSON_GetObjectItem(ps, "info");
+    int previous_layer = s->layer;
+    bool previous_estimated = s->layer_estimated;
+    s->layer_estimated = false;
     s->layer = (int)jnum(info, "current_layer", -1);
     int lt = (int)jnum(info, "total_layer", -1);
     if (lt > 0) s->layer_total = lt;
@@ -691,6 +719,17 @@ static void poll_once(poll_ctx_t *c)
     s->progress = p > 0 ? p : pd;
     double fpos = jnum(vsd, "file_position", -1);
 
+    const cJSON *gm = cJSON_GetObjectItem(status, "gcode_move");
+    const cJSON *gz = cJSON_GetArrayItem(cJSON_GetObjectItem(gm, "gcode_position"), 2);
+    double gcode_z = cJSON_IsNumber(gz) ? gz->valuedouble : NAN;
+    s->light_known = false;
+    if (s->has_light) {
+        char object[32];
+        snprintf(object, sizeof(object), "output_pin %s", s->light_pin);
+        double value = jnum(cJSON_GetObjectItem(status, object), "value", NAN);
+        s->light_known = isfinite(value);
+        s->light_on = s->light_known && value > 0;
+    }
     const cJSON *th = cJSON_GetObjectItem(status, "toolhead");
     if (full) {
     jstr(th, "homed_axes", s->homed, sizeof(s->homed));
@@ -699,7 +738,6 @@ static void poll_once(poll_ctx_t *c)
         const cJSON *v = cJSON_GetArrayItem(pos, i);
         s->pos[i] = cJSON_IsNumber(v) ? v->valuedouble : 0;
     }
-    const cJSON *gm = cJSON_GetObjectItem(status, "gcode_move");
     s->speed_factor = jnum(gm, "speed_factor", 1);
     s->extrude_factor = jnum(gm, "extrude_factor", 1);
     const cJSON *ho = cJSON_GetObjectItem(gm, "homing_origin");
@@ -729,12 +767,32 @@ static void poll_once(poll_ctx_t *c)
     bool file_changed = strcmp(s->filename, c->last_file) != 0;
     if (file_changed) {
         strlcpy(c->last_file, s->filename, sizeof(c->last_file));
+        s->layer_height = s->first_layer_height = 0;
         s->layer_total = lt > 0 ? lt : -1;
         clear_thumb(c->slot);
         s->est_slicer = 0;
         s->filament_total = 0;
         s->gcode_start = s->gcode_end = 0;
         if (s->filename[0]) fetch_metadata(c, s);
+    }
+
+    /* Prefer explicit slicer counters. Constant-height fallback uses G-code Z,
+     * excluding bed compensation and babystepping, and is visibly approximate. */
+    if (s->layer < 0 && s->filename[0]) {
+        if (s->status == PS_PAUSED && !file_changed) {
+            s->layer = previous_layer;
+            s->layer_estimated = previous_estimated;
+        } else if (s->status == PS_COMPLETE && s->layer_total > 0) {
+            s->layer = s->layer_total;
+            s->layer_estimated = true;
+        } else if (s->status == PS_PRINTING && s->layer_height > 0 && s->first_layer_height > 0 && isfinite(gcode_z)) {
+            double n = ceil((gcode_z - s->first_layer_height) / s->layer_height + 1 - 0.0001);
+            if (isfinite(n) && n >= 0 && n < 10000000) {
+                s->layer = s->print_duration > 0 ? (int)n : 0;
+                if (s->layer_total > 0 && s->layer > s->layer_total) s->layer = s->layer_total;
+                s->layer_estimated = true;
+            }
+        }
     }
 
     /* Progress like Mainsail ("file relative"): position within the G-code itself,
@@ -1098,11 +1156,11 @@ static void cmd_task(void *arg)
     vTaskDeleteWithCaps(NULL);
 }
 
-static void submit(int idx, printer_cmd_t cmd, const char *gcode, const char *label, bool quiet)
+static bool submit(int idx, printer_cmd_t cmd, const char *gcode, const char *label, bool quiet)
 {
-    if (idx < 0 || idx >= s_count) return;
+    if (idx < 0 || idx >= s_count) return false;
     cmd_job_t *job = calloc(1, sizeof(*job));
-    if (!job) return;
+    if (!job) return false;
     LOCK();
     job->slot = s_order[idx];
     job->cfg = s_slots[job->slot].cfg;
@@ -1118,7 +1176,8 @@ static void submit(int idx, printer_cmd_t cmd, const char *gcode, const char *la
         job->label[n] = 0;
     }
     /* E-stop gets top priority. */
-    if (xTaskCreateWithCaps(cmd_task, "cmd", 6144, job, cmd == CMD_ESTOP ? 8 : 5, NULL, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) free(job);
+    if (xTaskCreateWithCaps(cmd_task, "cmd", 6144, job, cmd == CMD_ESTOP ? 8 : 5, NULL, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) { free(job); return false; }
+    return true;
 }
 
 void printers_command(int idx, printer_cmd_t cmd, const char *gcode) { submit(idx, cmd, gcode, NULL, false); }
@@ -1126,6 +1185,19 @@ void printers_command(int idx, printer_cmd_t cmd, const char *gcode) { submit(id
 void printers_gcode(int idx, const char *gcode, const char *label, bool quiet)
 {
     submit(idx, CMD_GCODE, gcode, label, quiet);
+}
+
+bool printers_set_light(int idx, bool on)
+{
+    char gcode[80];
+    LOCK();
+    if (idx < 0 || idx >= s_count) { UNLOCK(); return false; }
+    const printer_state_t *s = &s_slots[s_order[idx]].st;
+    bool valid = s->online && s->status != PS_KLIPPY_DOWN && s->has_light && s->light_known &&
+                 !strcasecmp(s->light_pin, "LED") && isfinite(s->light_scale) && s->light_scale > 0;
+    if (valid) snprintf(gcode, sizeof(gcode), "SET_PIN PIN=%s VALUE=%.9g", s->light_pin, on ? s->light_scale : 0.0);
+    UNLOCK();
+    return valid && submit(idx, CMD_GCODE, gcode, "LED", true);
 }
 
 bool printers_pop_alert(job_alert_t *out)

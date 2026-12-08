@@ -68,7 +68,7 @@ The complete local build, image creation and flashing passed; esptool verified
 written data hashes. Boot confirmed PSRAM memory-test success, panel geometry,
 GT911 detection and the C6 link. Moonraker status polling showed a completed
 print at 100%, two heaters and a camera. No printer commands were executed
-as part of the automated checks.
+as part of those initial automated checks.
 
 English/German switching and language persistence across reboots passed on the
 board. Screenshots of Home, Display settings and printer status were inspected;
@@ -84,3 +84,28 @@ The other boards were not hardware-tested in this change.
 
 References: [Waveshare examples](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B),
 [BSP 3.0.1](https://components.espressif.com/components/waveshare/esp32_p4_wifi6_touch_lcd_7b/versions/3.0.1).
+
+## Layer fallback and printer lighting
+
+Klipper's explicit `print_stats.info` layer counters take priority. For files
+without those counters, the status page estimates the current layer while
+printing from G-code Z and Moonraker's `first_layer_height` / `layer_height`
+metadata. A `~` marks the estimate. It excludes bed compensation and babystepping;
+Z-hop and variable layer heights can affect accuracy. Pausing retains the last
+known layer, and missing metadata leaves the layer unknown. The total comes from
+Klipper or the file's `layer_count` metadata.
+
+Tune now has a lighting switch for a configurable `output_pin LED`. The display
+polls its actual state and sends `SET_PIN` asynchronously, honoring PWM `scale`.
+The control is disabled offline or when its state is unknown. Unrelated output
+pins, including probe reset and beeper outputs, are not offered as lighting.
+Other output names and `led` / `neopixel` devices are outside this control's scope.
+
+On 8 December 2026, the layer fallback and switch were checked on the same
+revision-1.3 panel during an active print. The screen showed successive estimates
+of 8/57 and 9/57, matching G-code Z and the file metadata. Touch input toggled the
+LED output from 0 to 1 and back to 0; Moonraker confirmed both changes, the original
+state was restored and the print continued. This verifies command/state handling,
+not a physical observation of the lamp. The Status, Tune and Extrude pages were
+inspected in German at 1024 x 600. Only lighting commands were sent during these
+additional checks; no motion, heater or print-control commands were tested.

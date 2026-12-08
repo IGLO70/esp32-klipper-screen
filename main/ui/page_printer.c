@@ -64,6 +64,7 @@ static struct {
     lv_obj_t *svc_list, *svc_status;
     uint32_t mver;
     /* tune tab */
+    lv_obj_t *light_card, *light_switch;
     lv_obj_t *z_lbl, *sl[3], *sl_lbl[3], *fan_card;
     /* history tab */
     lv_obj_t *hist_tot, *hist_list;
@@ -71,6 +72,8 @@ static struct {
     lv_obj_t *mesh_info, *mesh_grid, *mesh_prof;
 } W;
 static int64_t s_tune_touch;   /* last slider interaction: don't overwrite it from polls */
+static int64_t s_light_pending;
+static bool s_light_target;
 static int s_zstep_i = 1;
 
 static const char *stat_names[6] = { ICON_CLOCK "  Elapsed", ICON_TIMER "  Left", ICON_ETA "  ETA",
@@ -445,8 +448,8 @@ static void refresh_status(bool fresh)
         strftime(b, sizeof(b), "%H:%M", &tm);
     } else strcpy(b, "--");
     ui_set_text(W.stat[2], b);
-    if (s_st.layer >= 0 && s_st.layer_total > 0) snprintf(b, sizeof(b), "%d / %d", s_st.layer, s_st.layer_total);
-    else if (s_st.layer >= 0) snprintf(b, sizeof(b), "%d", s_st.layer);
+    if (s_st.layer >= 0 && s_st.layer_total > 0) snprintf(b, sizeof(b), "%s%d / %d", s_st.layer_estimated ? "~" : "", s_st.layer, s_st.layer_total);
+    else if (s_st.layer >= 0) snprintf(b, sizeof(b), "%s%d", s_st.layer_estimated ? "~" : "", s_st.layer);
     else strcpy(b, "--");
     ui_set_text(W.stat[3], b);
     snprintf(b, sizeof(b), "%.2f m", s_st.filament_used / 1000.0f);
@@ -1137,6 +1140,19 @@ static lv_obj_t *slider_card(lv_obj_t *parent, int k, int min, int max, const ch
     return c;
 }
 
+static void light_cb(lv_event_t *e)
+{
+    bool on = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+    if (printers_set_light(s_idx, on)) {
+        s_light_target = on;
+        s_light_pending = esp_timer_get_time();
+    } else {
+        if (s_st.light_on) lv_obj_add_state(W.light_switch, LV_STATE_CHECKED);
+        else lv_obj_remove_state(W.light_switch, LV_STATE_CHECKED);
+        ui_toast(ui_tr("LED unavailable"));
+    }
+}
+
 static void build_tune(lv_obj_t *p)
 {
     bool portrait = ui_is_portrait();
@@ -1168,6 +1184,14 @@ static void build_tune(lv_obj_t *p)
     slider_card(right, SL_SPEED, 10, 300, "100%");
     slider_card(right, SL_FLOW, 50, 150, "100%");
     W.fan_card = slider_card(right, SL_FAN, 0, 100, "Off");
+    W.light_card = card(right, ui_tr("LIGHTING"));
+    lv_obj_t *lr = plain(W.light_card, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(lr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    ui_label(lr, FONT_L, COL_TEXT, ui_tr("Printer LED"));
+    W.light_switch = lv_switch_create(lr);
+    lv_obj_set_size(W.light_switch, 80, 42);
+    lv_obj_add_event_cb(W.light_switch, light_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    s_light_pending = 0;
     s_tune_touch = 0;
 }
 
@@ -1179,6 +1203,15 @@ static void refresh_tune(bool fresh)
     snprintf(b, sizeof(b), down ? "--" : "%+.3f mm", s_st.z_offset);
     ui_set_text(W.z_lbl, b);
     show(W.fan_card, s_st.has_fan);
+    show(W.light_card, s_st.has_light);
+    bool light_disabled = down || !s_st.light_known;
+    if (s_light_pending && (light_disabled || s_st.light_on == s_light_target || esp_timer_get_time() - s_light_pending > 5000000))
+        s_light_pending = 0;
+    if (light_disabled || s_light_pending) lv_obj_add_state(W.light_switch, LV_STATE_DISABLED);
+    else lv_obj_remove_state(W.light_switch, LV_STATE_DISABLED);
+    bool light_on = s_light_pending ? s_light_target : s_st.light_on;
+    if (light_on) lv_obj_add_state(W.light_switch, LV_STATE_CHECKED);
+    else lv_obj_remove_state(W.light_switch, LV_STATE_CHECKED);
     if (esp_timer_get_time() - s_tune_touch < 3000000) return;   /* user is adjusting */
     int v[3] = { (int)(s_st.speed_factor * 100 + 0.5f), (int)(s_st.extrude_factor * 100 + 0.5f),
                  (int)(s_st.fan_speed * 100 + 0.5f) };
