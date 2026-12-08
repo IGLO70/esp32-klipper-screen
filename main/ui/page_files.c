@@ -7,6 +7,7 @@
 #include <time.h>
 #include "esp_heap_caps.h"
 #include "printers.h"
+#include "app_settings.h"
 #include "files.h"
 
 static int s_idx;
@@ -51,7 +52,7 @@ static void fmt_date(double t, char *out, size_t cap)
     time_t tt = (time_t)t;
     struct tm tm;
     localtime_r(&tt, &tm);
-    strftime(out, cap, "%d %b %Y, %H:%M", &tm);
+    strftime(out, cap, ui_tr("%d %b %Y, %H:%M"), &tm);
 }
 
 static void free_thumb(void)
@@ -76,12 +77,12 @@ static void start_cb(lv_event_t *e)
 {
     if (s_sel < 0 || s_sel >= s_n) return;
     printers_get_state(s_idx, &s_st);
-    if (s_st.status == PS_PRINTING || s_st.status == PS_PAUSED) { ui_toast("The printer is already printing"); return; }
-    if (s_st.status == PS_OFFLINE || s_st.status == PS_KLIPPY_DOWN) { ui_toast("The printer isn't ready"); return; }
+    if (s_st.status == PS_PRINTING || s_st.status == PS_PAUSED) { ui_toast(ui_tr("The printer is already printing")); return; }
+    if (s_st.status == PS_OFFLINE || s_st.status == PS_KLIPPY_DOWN) { ui_toast(ui_tr("The printer isn't ready")); return; }
     strlcpy(s_start_path, s_list[s_sel].path, sizeof(s_start_path));
     char t[200];
-    snprintf(t, sizeof(t), "Start printing %s?", base_name(s_start_path));
-    ui_confirm("Start print?", t, "Start print", COL_OK, do_start, NULL);
+    snprintf(t, sizeof(t), ui_tr("Start printing %s?"), base_name(s_start_path));
+    ui_confirm(ui_tr("Start print?"), t, ui_tr("Start print"), COL_OK, do_start, NULL);
 }
 
 static void detail_line(lv_obj_t *p, const char *icon, const char *k, const char *v)
@@ -99,7 +100,7 @@ static void build_detail(void)
     s_thumb = NULL;
     lv_obj_clean(s_detail);
     if (!s_list || s_sel < 0 || s_sel >= s_n) {
-        ui_label(s_detail, FONT_M, COL_MUTED, ICON_INFO "  Select a file to see details.");
+        ui_label(s_detail, FONT_M, COL_MUTED, ui_tr(ICON_INFO "  Select a file to see details."));
         return;
     }
     const gfile_t *f = &s_list[s_sel];
@@ -136,26 +137,26 @@ static void build_detail(void)
             s_dsc.data_size = m.thumb_len;
             lv_image_set_src(s_thumb, &s_dsc);
         }
-        if (m.est_time > 0) { ui_fmt_duration(v, sizeof(v), m.est_time); detail_line(s_detail, ICON_TIMER, "Print time", v); }
+        if (m.est_time > 0) { ui_fmt_duration(v, sizeof(v), m.est_time); detail_line(s_detail, ICON_TIMER, ui_tr("Print time"), v); }
         if (m.filament_mm > 0) {
             if (m.filament_g > 0) snprintf(v, sizeof(v), "%.2f m  (%.0f g)", m.filament_mm / 1000, m.filament_g);
             else snprintf(v, sizeof(v), "%.2f m", m.filament_mm / 1000);
-            detail_line(s_detail, ICON_SPOOL, "Filament", v);
+            detail_line(s_detail, ICON_SPOOL, ui_tr("Filament"), v);
         }
-        if (m.layer_h > 0) { snprintf(v, sizeof(v), "%.2f mm", m.layer_h); detail_line(s_detail, ICON_LAYERS, "Layer height", v); }
-        if (m.slicer[0]) detail_line(s_detail, ICON_INFO, "Slicer", m.slicer);
+        if (m.layer_h > 0) { snprintf(v, sizeof(v), "%.2f mm", m.layer_h); detail_line(s_detail, ICON_LAYERS, ui_tr("Layer height"), v); }
+        if (m.slicer[0]) detail_line(s_detail, ICON_INFO, ui_tr("Slicer"), m.slicer);
     } else if (have) {
-        ui_label(s_detail, FONT_S, COL_MUTED, "Details not available for this file.");   /* failed once: don't retry in a loop */
+        ui_label(s_detail, FONT_S, COL_MUTED, ui_tr("Details not available for this file."));   /* failed once: don't retry in a loop */
     } else {
-        ui_label(s_detail, FONT_S, COL_MUTED, "Loading details...");
+        ui_label(s_detail, FONT_S, COL_MUTED, ui_tr("Loading details..."));
         files_fetch_meta(s_idx, f->path);
     }
     fmt_date(f->modified, v, sizeof(v));
-    detail_line(s_detail, ICON_CLOCK, "Modified", v);
+    detail_line(s_detail, ICON_CLOCK, ui_tr("Modified"), v);
     fmt_size(f->size, v, sizeof(v));
-    detail_line(s_detail, ICON_INFO, "Size", v);
+    detail_line(s_detail, ICON_INFO, ui_tr("Size"), v);
 
-    lv_obj_t *b = ui_tile_button(plain(s_detail, LV_FLEX_FLOW_ROW), ICON_PLAY, "Start print", COL_OK, start_cb, NULL);
+    lv_obj_t *b = ui_tile_button(plain(s_detail, LV_FLEX_FLOW_ROW), ICON_PLAY, ui_tr("Start print"), COL_OK, start_cb, NULL);
     lv_obj_set_height(b, 84);
     lv_obj_set_flex_flow(b, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_text_font(lv_obj_get_child(b, 1), FONT_L, 0);
@@ -218,7 +219,7 @@ static void build_rows(void)
         lv_obj_set_width(l2, LV_PCT(100));
         lv_obj_remove_flag(l2, LV_OBJ_FLAG_CLICKABLE);
     }
-    if (!s_n) ui_label(s_rows, FONT_M, COL_MUTED, "No G-code files on this printer.");
+    if (!s_n) ui_label(s_rows, FONT_M, COL_MUTED, ui_tr("No G-code files on this printer."));
 }
 
 static void reload_cb(lv_event_t *e)
@@ -243,16 +244,16 @@ static void create(lv_obj_t *parent, int idx)
     s_thumb = NULL;
     printer_cfg_t pc;
     char t[64];
-    if (printers_get_cfg(idx, &pc)) snprintf(t, sizeof(t), "Files  -  %s", pc.name);
-    else strcpy(t, "Files");
+    if (printers_get_cfg(idx, &pc)) snprintf(t, sizeof(t), ui_tr("Files  -  %s"), pc.name);
+    else strcpy(t, ui_tr("Files"));
     ui_set_title(t);
 
     lv_obj_remove_flag(parent, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_t *top = plain(parent, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(top, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    s_status = ui_label(top, FONT_M, COL_MUTED, "Loading files...");
+    s_status = ui_label(top, FONT_M, COL_MUTED, ui_tr("Loading files..."));
     lv_obj_set_flex_grow(s_status, 1);
-    ui_button(top, ICON_RESTART, "Reload", COL_CARD2, reload_cb, NULL);
+    ui_button(top, ICON_RESTART, ui_tr("Reload"), COL_CARD2, reload_cb, NULL);
 
     lv_obj_t *body = plain(parent, ui_is_portrait() ? LV_FLEX_FLOW_COLUMN : LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_gap(body, 16, 0);
@@ -293,8 +294,8 @@ static void refresh(void)
         if (s_sel >= 0 && !s_meta.thumb) build_detail();   /* details for the selected file arrived */
         char t[96];
         if (st == FL_ERROR) snprintf(t, sizeof(t), ICON_ALERT "  %s", err);
-        else if (s_total > s_n) snprintf(t, sizeof(t), "The %d newest of %d files", s_n, s_total);
-        else snprintf(t, sizeof(t), "%d file%s  -  newest first", s_n, s_n == 1 ? "" : "s");
+        else if (s_total > s_n) snprintf(t, sizeof(t), ui_tr("The %d newest of %d files"), s_n, s_total);
+        else snprintf(t, sizeof(t), ui_tr("%d file%s  -  newest first"), s_n, s_n == 1 ? "" : g_settings.language == UI_LANG_DE ? "en" : "s");
         ui_set_text(s_status, t);
     }
 }

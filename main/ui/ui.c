@@ -388,7 +388,10 @@ lv_obj_t *ui_button(lv_obj_t *parent, const char *symbol, const char *txt, lv_co
 
 lv_obj_t *ui_section_title(lv_obj_t *parent, const char *txt)
 {
-    return ui_label(parent, FONT_S, COL_MUTED, txt);
+    lv_obj_t *label = ui_label(parent, FONT_S, COL_MUTED, txt);
+    lv_obj_set_width(label, LV_PCT(100));
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+    return label;
 }
 
 static lv_obj_t *s_toast;
@@ -435,7 +438,7 @@ void ui_fmt_duration(char *out, size_t cap, float s)
     if (s < 0) { strlcpy(out, "--", cap); return; }
     int t = (int)(s + 0.5f);
     int h = t / 3600, m = (t / 60) % 60, sec = t % 60;
-    if (h >= 24) snprintf(out, cap, "%dd %dh", h / 24, h % 24);
+    if (h >= 24) snprintf(out, cap, ui_tr("%dd %dh"), h / 24, h % 24);
     else if (h) snprintf(out, cap, "%dh %02dm", h, m);
     else snprintf(out, cap, "%dm %02ds", m, sec);
 }
@@ -619,7 +622,7 @@ void ui_confirm(const char *title, const char *text, const char *ok, lv_color_t 
     lv_obj_set_style_text_font(t, FONT_L, 0);
     lv_obj_t *tx = lv_msgbox_add_text(mb, text);
     lv_obj_set_style_text_font(tx, FONT_M, 0);
-    lv_obj_t *bc = lv_msgbox_add_footer_button(mb, "Cancel");
+    lv_obj_t *bc = lv_msgbox_add_footer_button(mb, ui_tr("Cancel"));
     lv_obj_set_style_text_font(bc, FONT_M, 0);
     lv_obj_set_style_bg_color(bc, COL_CARD2, 0);
     lv_obj_set_height(bc, 56);
@@ -657,8 +660,8 @@ static void numpad_btn(lv_event_t *e)
     if (fresh && (!strcmp(txt, LV_SYMBOL_BACKSPACE) || (txt[0] >= '0' && txt[0] <= '9') || !strcmp(txt, ".")))
         lv_textarea_set_text(c->ta, "");   /* typing replaces the value shown */
     if (!strcmp(txt, LV_SYMBOL_BACKSPACE)) { if (!fresh) lv_textarea_delete_char(c->ta); }
-    else if (!strcmp(txt, "Cancel")) numpad_close(c);
-    else if (!strcmp(txt, "Set")) {
+    else if (!strcmp(txt, ui_tr("Cancel"))) numpad_close(c);
+    else if (!strcmp(txt, ui_tr("Set"))) {
         const char *in = lv_textarea_get_text(c->ta);
         if (!in[0]) { numpad_close(c); return; }   /* nothing typed: don't turn the heater off */
         float v = strtof(in, NULL);
@@ -740,7 +743,7 @@ void ui_numpad(const char *title, float initial, const int *presets, int npreset
         "Cancel", "Set", ""
     };
     lv_obj_t *bm = lv_buttonmatrix_create(box);
-    lv_buttonmatrix_set_map(bm, map);
+    ui_set_buttonmap(bm, map);
     lv_obj_set_size(bm, LV_PCT(100), 380);
     lv_obj_set_style_text_font(bm, FONT_L, 0);
     lv_obj_set_style_bg_opa(bm, 0, 0);
@@ -767,7 +770,7 @@ static void show_top(void)
 
     page_id_t id = s_stack[s_depth - 1].id;
     s_cur = s_pages[id];
-    lv_label_set_text(s_title, s_cur->title);
+    lv_label_set_text(s_title, ui_tr(s_cur->title));
     if (s_depth > 1) lv_obj_remove_flag(s_back_btn, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(s_back_btn, LV_OBJ_FLAG_HIDDEN);
     /* Home (no back button): the title sits at the far left, left of the
@@ -910,13 +913,13 @@ static void battery_tick(void)
     }
     if (b.low && !low_warned) {
         low_warned = true;
-        ui_toast(ICON_ALERT "  Battery low - plug in USB to charge");
+        ui_toast(ui_tr(ICON_ALERT "  Battery low - plug in USB to charge"));
         sound_play(SOUND_ERROR);
     } else if (!b.low && b.soc > 25) low_warned = false;
     if (b.shutting_down && !off_warned) {
         off_warned = true;
-        ui_toast(ICON_ALERT "  Battery empty - turning off in 20 seconds to protect it.\n"
-                 "Plug in USB; the screen starts again by itself once it has charged a little.");
+        ui_toast(ui_tr(ICON_ALERT "  Battery empty - turning off in 20 seconds to protect it.\n"
+                 "Plug in USB; the screen starts again by itself once it has charged a little."));
     } else if (!b.shutting_down) off_warned = false;
 }
 
@@ -931,7 +934,7 @@ static void tick_cb(lv_timer_t *t)
         snprintf(buf, sizeof(buf), "%s", r > -55 ? ICON_WIFI_4 : r > -65 ? ICON_WIFI_3 : r > -75 ? ICON_WIFI_2 : ICON_WIFI_1);
         lv_obj_set_style_text_color(s_wifi_lbl, r > -75 ? COL_TEXT : COL_WARN, 0);
     } else {
-        snprintf(buf, sizeof(buf), "%s  %s", ws == WIFI_ST_CONNECTING ? ICON_WIFI : ICON_WIFI_OFF, wifi_mgr_state_str());
+        snprintf(buf, sizeof(buf), "%s  %s", ws == WIFI_ST_CONNECTING ? ICON_WIFI : ICON_WIFI_OFF, ui_tr(wifi_mgr_state_str()));
         lv_obj_set_style_text_color(s_wifi_lbl, ws == WIFI_ST_CONNECTING ? COL_WARN : COL_ERR, 0);
     }
     ui_set_text(s_wifi_lbl, buf);
@@ -1072,7 +1075,7 @@ static void build_shell(void)
     s_title = ui_label(s_header, FONT_L, COL_TEXT, "");
     lv_label_set_long_mode(s_title, LV_LABEL_LONG_DOT);
     lv_obj_set_flex_grow(s_title, 1);
-    s_upd_btn = ui_button(s_header, ICON_UPDATE, "Update", COL_OK, upd_btn_cb, NULL);
+    s_upd_btn = ui_button(s_header, ICON_UPDATE, ui_tr("Update"), COL_OK, upd_btn_cb, NULL);
     lv_obj_set_style_min_height(s_upd_btn, 52, 0);
     lv_obj_set_style_pad_ver(s_upd_btn, 8, 0);
     lv_obj_add_flag(s_upd_btn, LV_OBJ_FLAG_HIDDEN);
@@ -1124,6 +1127,14 @@ void ui_set_palette(int theme)
     rebuild_themed();
 }
 
+void ui_set_language(int language)
+{
+    if (language < UI_LANG_EN || language > UI_LANG_DE || language == g_settings.language) return;
+    g_settings.language = language;
+    settings_save();
+    rebuild_themed();
+}
+
 void ui_set_light_mode(bool light) { ui_set_theme(light ? 1 : 0, -1); }
 
 /* Auto mode: follow sunrise/sunset (checked once a minute, never mid-typing). */
@@ -1162,6 +1173,9 @@ lv_obj_t *ui_tile_button(lv_obj_t *parent, const char *icon, const char *txt, lv
     lv_label_set_text(i, icon);
     lv_obj_t *l = lv_label_create(b);
     lv_obj_set_style_text_font(l, FONT_S, 0);
+    lv_obj_set_width(l, LV_PCT(100));
+    lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(l, txt);
     if (cb) lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, user);
     return b;
@@ -1227,9 +1241,9 @@ void ui_prompt(const char *title, const char *initial, ui_prompt_cb_t cb, void *
     lv_obj_set_style_pad_all(row, 0, 0);
     lv_obj_set_style_pad_gap(row, 14, 0);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_t *b1 = ui_button(row, ICON_CLOSE, "Cancel", COL_CARD2, prompt_cancel, c);
+    lv_obj_t *b1 = ui_button(row, ICON_CLOSE, ui_tr("Cancel"), COL_CARD2, prompt_cancel, c);
     lv_obj_set_flex_grow(b1, 1);
-    lv_obj_t *b2 = ui_button(row, ICON_CHECK, "Save", COL_ACCENT, prompt_ok, c);
+    lv_obj_t *b2 = ui_button(row, ICON_CHECK, ui_tr("Save"), COL_ACCENT, prompt_ok, c);
     lv_obj_set_flex_grow(b2, 1);
     lv_obj_send_event(c->ta, LV_EVENT_FOCUSED, NULL);   /* keyboard up straight away */
 }

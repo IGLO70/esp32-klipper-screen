@@ -68,7 +68,7 @@ static void show(const job_alert_t *a)
     lv_obj_set_flex_flow(txt, LV_FLEX_FLOW_COLUMN);
     lv_obj_remove_flag(txt, LV_OBJ_FLAG_SCROLLABLE);
     char b[200];
-    snprintf(b, sizeof(b), "%s  -  %s", title, a->name);
+    snprintf(b, sizeof(b), "%s  -  %s", ui_tr(title), a->name);
     ui_label(txt, FONT_L, COL_TEXT, b);
     char d[24] = "";
     if (a->duration_s > 0) ui_fmt_duration(d, sizeof(d), a->duration_s);
@@ -90,8 +90,8 @@ static void show(const job_alert_t *a)
     lv_obj_set_style_pad_gap(bc, 8, 0);
     lv_obj_set_flex_flow(bc, LV_FLEX_FLOW_COLUMN);
     lv_obj_remove_flag(bc, LV_OBJ_FLAG_SCROLLABLE);
-    if (a->printer >= 0) ui_button(bc, ICON_PRINTER, "Open", COL_ACCENT, open_cb, NULL);
-    ui_button(bc, ICON_CLOSE, "Dismiss", COL_CARD2, dismiss_cb, NULL);
+    if (a->printer >= 0) ui_button(bc, ICON_PRINTER, ui_tr("Open"), COL_ACCENT, open_cb, NULL);
+    ui_button(bc, ICON_CLOSE, ui_tr("Dismiss"), COL_CARD2, dismiss_cb, NULL);
 
     s_hide_at = 0;
     if (a->status == PS_COMPLETE || a->status == PS_CANCELLED) {

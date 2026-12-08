@@ -60,6 +60,7 @@ ESP32 Klipper Screen runs on Waveshare's ESP32-P4 all-in-one boards: a touchscre
 |---|---|---|
 | **ESP32-P4-WIFI6-Touch-LCD-5** | 5″, 720 × 1280 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm). The desk case is made for this one. |
 | **ESP32-P4-WIFI6-Touch-LCD-7** | 7″, 720 × 1280 | [Product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm) |
+| **ESP32-P4-WIFI6-Touch-LCD-7B** | 7 inch, 1024 × 600 | [Build and hardware validation](docs/WAVESHARE_7B.md) |
 | **ESP32-P4-WIFI6-Touch-LCD-8** | 8″, 800 × 1280 | same page |
 | **ESP32-P4-WIFI6-Touch-LCD-10.1** | 10.1″, 800 × 1280 | same page |
 
@@ -88,6 +89,9 @@ The case in the picture at the top is 3D-printable. It holds the screen at a 20�
 That's it. Future updates install from the screen.
 
 More detail is in the [install guide](docs/INSTALL.md).
+
+**Interface language:** choose English or Deutsch under Settings → Display → Language.
+See [language support](docs/LOCALIZATION.md).
 
 ## More information
 

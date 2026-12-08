@@ -1,5 +1,6 @@
 /* Add a printer (network search or manual) / edit an existing one (arg >= 0). */
 #include "ui.h"
+#include "app_settings.h"
 #include "icons.h"
 #include <stdio.h>
 #include <string.h>
@@ -32,7 +33,7 @@ static void save_cb(lv_event_t *e)
 {
     printer_cfg_t c = {0};
     strlcpy(c.host, lv_textarea_get_text(s_ta_host), sizeof(c.host));
-    if (!c.host[0]) { ui_toast("Enter a hostname or IP address"); return; }
+    if (!c.host[0]) { ui_toast(ui_tr("Enter a hostname or IP address")); return; }
     /* accept "host:port" in the host field */
     char *colon = strchr(c.host, ':');
     int port = atoi(lv_textarea_get_text(s_ta_port));
@@ -43,33 +44,33 @@ static void save_cb(lv_event_t *e)
     strlcpy(c.api_key, lv_textarea_get_text(s_ta_key), sizeof(c.api_key));
     if (s_edit >= 0) {
         printers_update(s_edit, &c);
-        ui_toast("Printer updated");
+        ui_toast(ui_tr("Printer updated"));
         ui_nav_back();
         return;
     }
-    if (printers_find_host(c.host, c.port) >= 0) { ui_toast("That printer is already added"); return; }
-    if (printers_add(&c) < 0) { ui_toast("Printer list is full"); return; }
-    ui_toast("Printer added");
+    if (printers_find_host(c.host, c.port) >= 0) { ui_toast(ui_tr("That printer is already added")); return; }
+    if (printers_add(&c) < 0) { ui_toast(ui_tr("Printer list is full")); return; }
+    ui_toast(ui_tr("Printer added"));
     ui_nav_home();
 }
 
 static void do_delete(void *u)
 {
     printers_remove(s_edit);
-    ui_toast("Printer removed");
+    ui_toast(ui_tr("Printer removed"));
     ui_nav_home();
 }
 
 static void delete_cb(lv_event_t *e)
 {
-    ui_confirm("Remove printer?", "It will be removed from this display. Nothing changes on the printer.",
-               "Remove", COL_ERR, do_delete, NULL);
+    ui_confirm(ui_tr("Remove printer?"), ui_tr("It will be removed from this display. Nothing changes on the printer."),
+               ui_tr("Remove"), COL_ERR, do_delete, NULL);
 }
 
 static void scan_cb(lv_event_t *e)
 {
     if (discovery_busy()) { discovery_cancel(); return; }
-    if (wifi_mgr_state() != WIFI_ST_CONNECTED) { ui_toast("Connect to Wi-Fi first"); return; }
+    if (wifi_mgr_state() != WIFI_ST_CONNECTED) { ui_toast(ui_tr("Connect to Wi-Fi first")); return; }
     discovery_start();
     s_shown = -1;
 }
@@ -78,14 +79,14 @@ static void nickname_done(const char *text, void *user)
 {
     int i = (int)(intptr_t)user;
     disc_result_t *r = &s_res[i];
-    if (printers_find_host(r->host, r->port) >= 0) { ui_toast("Already added"); return; }
+    if (printers_find_host(r->host, r->port) >= 0) { ui_toast(ui_tr("Already added")); return; }
     printer_cfg_t c = {0};
     strlcpy(c.name, text, sizeof(c.name));
     strlcpy(c.host, r->host, sizeof(c.host));
     c.port = r->port;
-    if (printers_add(&c) < 0) { ui_toast("Printer list is full"); return; }
+    if (printers_add(&c) < 0) { ui_toast(ui_tr("Printer list is full")); return; }
     char m[96];
-    snprintf(m, sizeof(m), "Added %s", c.name);
+    snprintf(m, sizeof(m), ui_tr("Added %s"), c.name);
     ui_toast(m);
     s_shown = -1;   /* rebuild the list so the row shows "Added" */
 }
@@ -94,8 +95,8 @@ static void result_add_cb(lv_event_t *e)
 {
     int i = (int)(intptr_t)lv_event_get_user_data(e);
     disc_result_t *r = &s_res[i];
-    if (printers_find_host(r->host, r->port) >= 0) { ui_toast("Already added"); return; }
-    ui_prompt(ICON_EDIT "  Nickname for this printer", r->name, nickname_done, (void *)(intptr_t)i);
+    if (printers_find_host(r->host, r->port) >= 0) { ui_toast(ui_tr("Already added")); return; }
+    ui_prompt(ui_tr(ICON_EDIT "  Nickname for this printer"), r->name, nickname_done, (void *)(intptr_t)i);
 }
 
 static void rebuild_results(int n)
@@ -113,7 +114,7 @@ static void rebuild_results(int n)
         snprintf(d, sizeof(d), "%s:%u  -  %s  (%s)", r->host, r->port, r->klippy, r->via);
         ui_two_line(row, FONT_M, COL_TEXT, r->name, d);
         bool added = printers_find_host(r->host, r->port) >= 0;
-        lv_obj_t *b = ui_button(row, added ? ICON_CHECK : ICON_PLUS, added ? "Added" : "Add",
+        lv_obj_t *b = ui_button(row, added ? ICON_CHECK : ICON_PLUS, ui_tr(added ? "Added" : "Add"),
                                 COL_ACCENT, result_add_cb, (void *)(intptr_t)i);
         if (added) lv_obj_add_state(b, LV_STATE_DISABLED);
     }
@@ -127,8 +128,8 @@ static void create(lv_obj_t *parent, int arg)
     printer_cfg_t c = { .port = 7125 };
     if (arg >= 0) {
         printers_get_cfg(arg, &c);
-        ui_set_title("Edit printer");
-    } else ui_set_title("Add printer");
+        ui_set_title(ui_tr("Edit printer"));
+    } else ui_set_title(ui_tr("Add printer"));
 
     bool portrait = ui_is_portrait();
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_ROW_WRAP);
@@ -139,12 +140,12 @@ static void create(lv_obj_t *parent, int arg)
         lv_obj_t *sc = ui_card(parent);
         lv_obj_set_size(sc, colw, LV_SIZE_CONTENT);
         lv_obj_set_flex_flow(sc, LV_FLEX_FLOW_COLUMN);
-        ui_label(sc, FONT_L, COL_TEXT, ICON_SEARCH "  Search network");
+        ui_label(sc, FONT_L, COL_TEXT, ui_tr(ICON_SEARCH "  Search network"));
         lv_obj_t *d = ui_label(sc, FONT_S, COL_MUTED,
-                               "Looks for Moonraker via mDNS and scans this subnet on ports 7125-7127 and 80 (Mainsail/Fluidd). Takes about a minute.");
+                               ui_tr("Looks for Moonraker via mDNS and scans this subnet on ports 7125-7127 and 80 (Mainsail/Fluidd). Takes about a minute."));
         lv_label_set_long_mode(d, LV_LABEL_LONG_WRAP);
         lv_obj_set_width(d, LV_PCT(100));
-        s_scan_btn = ui_button(sc, ICON_SEARCH, "Start search", COL_ACCENT, scan_cb, NULL);
+        s_scan_btn = ui_button(sc, ICON_SEARCH, ui_tr("Start search"), COL_ACCENT, scan_cb, NULL);
         lv_obj_set_width(s_scan_btn, LV_PCT(100));
         s_scan_bar = lv_bar_create(sc);
         lv_obj_set_size(s_scan_bar, LV_PCT(100), 10);
@@ -168,7 +169,7 @@ static void create(lv_obj_t *parent, int arg)
     lv_obj_t *mc = ui_card(parent);
     lv_obj_set_size(mc, colw, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(mc, LV_FLEX_FLOW_COLUMN);
-    ui_label(mc, FONT_L, COL_TEXT, ICON_EDIT "  Printer details");
+    ui_label(mc, FONT_L, COL_TEXT, ui_tr(ICON_EDIT "  Printer details"));
     s_ta_name = field(mc, "NAME", c.name, LV_KEYBOARD_MODE_TEXT_LOWER, false);
     s_ta_host = field(mc, "HOST / IP  (tap abc for hostnames)", c.host, LV_KEYBOARD_MODE_USER_1, false);
     char p[8];
@@ -182,10 +183,10 @@ static void create(lv_obj_t *parent, int arg)
     lv_obj_set_style_pad_all(row, 0, 0);
     lv_obj_set_style_pad_gap(row, 12, 0);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_t *sb = ui_button(row, ICON_SAVE, arg >= 0 ? "Save" : "Add printer", COL_OK, save_cb, NULL);
+    lv_obj_t *sb = ui_button(row, ICON_SAVE, ui_tr(arg >= 0 ? "Save" : "Add printer"), COL_OK, save_cb, NULL);
     lv_obj_set_flex_grow(sb, 1);
     if (arg >= 0) {
-        lv_obj_t *db = ui_button(row, ICON_DELETE, "Remove", COL_ERR, delete_cb, NULL);
+        lv_obj_t *db = ui_button(row, ICON_DELETE, ui_tr("Remove"), COL_ERR, delete_cb, NULL);
         lv_obj_set_flex_grow(db, 1);
     }
 }
@@ -195,15 +196,15 @@ static void refresh(void)
     if (!s_list) return;
     bool busy = discovery_busy();
     lv_bar_set_value(s_scan_bar, busy ? discovery_progress() : (s_was_busy ? 100 : 0), LV_ANIM_OFF);
-    lv_label_set_text(lv_obj_get_child(s_scan_btn, 0), busy ? ICON_CLOSE "  Stop search" : ICON_SEARCH "  Start search");
+    lv_label_set_text(lv_obj_get_child(s_scan_btn, 0), ui_tr(busy ? ICON_CLOSE "  Stop search" : ICON_SEARCH "  Start search"));
     int n = discovery_results(s_res, DISC_MAX);
     if (n != s_shown) {
         s_shown = n;
         rebuild_results(n);
     }
     char t[64];
-    if (busy) snprintf(t, sizeof(t), "Searching... %d%%  -  %d found", discovery_progress(), n);
-    else if (s_was_busy || n) snprintf(t, sizeof(t), "%d printer%s found", n, n == 1 ? "" : "s");
+    if (busy) snprintf(t, sizeof(t), ui_tr("Searching... %d%%  -  %d found"), discovery_progress(), n);
+    else if (s_was_busy || n) snprintf(t, sizeof(t), ui_tr("%d printer%s found"), n, g_settings.language == UI_LANG_DE || n == 1 ? "" : "s");
     else t[0] = 0;
     ui_set_text(s_scan_lbl, t);
     if (busy) s_was_busy = true;

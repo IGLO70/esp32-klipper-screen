@@ -51,7 +51,7 @@ static void create(lv_obj_t *parent, int arg)
     s_tick = 0;
     printer_cfg_t cfg;
     if (!printers_get_cfg(s_idx, &cfg) || !printers_get_state(s_idx, &s_st) || cam >= s_st.nwebcams) {
-        ui_label(parent, FONT_M, COL_ERR, ICON_ALERT "  Webcam not available");
+        ui_label(parent, FONT_M, COL_ERR, ui_tr(ICON_ALERT "  Webcam not available"));
         return;
     }
     snprintf(s_name, sizeof(s_name), "%s", cfg.name);
@@ -86,7 +86,7 @@ static void create(lv_obj_t *parent, int arg)
     lv_obj_set_style_radius(s_info, 8, 0);
     lv_obj_align(s_info, LV_ALIGN_BOTTOM_LEFT, 12, -12);
 
-    s_hint = ui_label(s_root, FONT_M, lv_color_white(), ICON_CLOSE "  Tap anywhere to close");
+    s_hint = ui_label(s_root, FONT_M, lv_color_white(), ui_tr(ICON_CLOSE "  Tap anywhere to close"));
     lv_obj_set_style_bg_color(s_hint, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_hint, LV_OPA_60, 0);
     lv_obj_set_style_pad_all(s_hint, 12, 0);
@@ -110,10 +110,10 @@ static void refresh(void)
     if (printers_get_state(s_idx, &s_st) && (s_st.status == PS_PRINTING || s_st.status == PS_PAUSED)) {
         char left[24];
         ui_fmt_duration(left, sizeof(left), s_st.eta_s);
-        snprintf(j, sizeof(j), ICON_PRINTER "  %s  -  %s %d%%  -  %s left    %s", s_name,
-                 printer_status_str(s_st.status), (int)(s_st.progress * 100), left, st);
+        snprintf(j, sizeof(j), ui_tr(ICON_PRINTER "  %s  -  %s %d%%  -  %s left    %s"), s_name,
+                 ui_tr(printer_status_str(s_st.status)), (int)(s_st.progress * 100), left, st);
     } else {
-        snprintf(j, sizeof(j), ICON_PRINTER "  %s  -  %s    %s", s_name, printer_status_str(s_st.status), st);
+        snprintf(j, sizeof(j), ICON_PRINTER "  %s  -  %s    %s", s_name, ui_tr(printer_status_str(s_st.status)), st);
     }
     ui_set_text(s_info, j);
 }

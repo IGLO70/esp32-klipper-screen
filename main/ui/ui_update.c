@@ -28,18 +28,18 @@ static void progress_tick(lv_timer_t *t)
         snprintf(b, sizeof(b), "%s", s_info.error);   /* restarting first to free memory */
     } else if (s_info.state == UPD_INSTALLING) {
         lv_bar_set_value(s_bar, s_info.progress, LV_ANIM_OFF);
-        snprintf(b, sizeof(b), "Downloading and installing...  %d%%", s_info.progress);
+        snprintf(b, sizeof(b), ui_tr("Downloading and installing...  %d%%"), s_info.progress);
     } else if (s_info.state == UPD_DONE) {
         lv_bar_set_value(s_bar, 100, LV_ANIM_OFF);
-        strcpy(b, ICON_CHECK "  Installed. Restarting...");
+        strcpy(b, ui_tr(ICON_CHECK "  Installed. Restarting..."));
     } else if (s_info.state == UPD_ERROR) {
         snprintf(b, sizeof(b), ICON_ALERT "  %s", s_info.error);
         lv_obj_set_style_text_color(s_status, COL_ERR, 0);
         lv_obj_clean(s_buttons);
         lv_obj_set_flex_flow(s_buttons, LV_FLEX_FLOW_ROW);
-        lv_obj_t *c = ui_button(s_buttons, ICON_CLOSE, "Close", COL_CARD2, later_cb, NULL);
+        lv_obj_t *c = ui_button(s_buttons, ICON_CLOSE, ui_tr("Close"), COL_CARD2, later_cb, NULL);
         lv_obj_set_flex_grow(c, 1);
-        lv_obj_t *r = ui_button(s_buttons, ICON_RESTART, "Try again", COL_OK, confirm_cb, NULL);
+        lv_obj_t *r = ui_button(s_buttons, ICON_RESTART, ui_tr("Try again"), COL_OK, confirm_cb, NULL);
         lv_obj_set_flex_grow(r, 1);
         lv_timer_delete(s_timer);
         s_timer = NULL;
@@ -55,8 +55,8 @@ static void progress_view(void)
     lv_obj_set_size(s_bar, LV_PCT(100), 22);
     lv_bar_set_range(s_bar, 0, 100);
     lv_obj_set_style_bg_color(s_bar, COL_OK, LV_PART_INDICATOR);
-    s_status = ui_label(s_buttons, FONT_M, COL_TEXT, "Starting download...");
-    ui_label(s_buttons, FONT_S, COL_MUTED, "Keep the display powered. It restarts by itself when done.");
+    s_status = ui_label(s_buttons, FONT_M, COL_TEXT, ui_tr("Starting download..."));
+    ui_label(s_buttons, FONT_S, COL_MUTED, ui_tr("Keep the display powered. It restarts by itself when done."));
     lv_label_set_long_mode(s_status, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(s_status, LV_PCT(100));
     s_timer = lv_timer_create(progress_tick, 250, NULL);
@@ -85,16 +85,16 @@ static void build_dialog(void)
     lv_obj_set_style_pad_all(box, 24, 0);
     lv_obj_set_style_pad_gap(box, 14, 0);
 
-    ui_label(box, FONT_XL, COL_OK, ICON_UPDATE "  Update available");
+    ui_label(box, FONT_XL, COL_OK, ui_tr(ICON_UPDATE "  Update available"));
     char t[96];
-    snprintf(t, sizeof(t), "Version %s  " LV_SYMBOL_RIGHT "  %s%s", s_info.current, s_info.latest, "");
+    snprintf(t, sizeof(t), ui_tr("Version %s  " LV_SYMBOL_RIGHT "  %s%s"), s_info.current, s_info.latest, "");
     ui_label(box, FONT_L, COL_TEXT, t);
     if (s_info.size) {
-        snprintf(t, sizeof(t), "%.1f MB download", s_info.size / 1048576.0f);
+        snprintf(t, sizeof(t), ui_tr("%.1f MB download"), s_info.size / 1048576.0f);
         ui_label(box, FONT_S, COL_MUTED, t);
     }
 
-    ui_section_title(box, "WHAT'S NEW");
+    ui_section_title(box, ui_tr("WHAT'S NEW"));
     s_body = lv_obj_create(box);
     lv_obj_set_size(s_body, LV_PCT(100), LV_SIZE_CONTENT);
     lv_obj_set_style_max_height(s_body, ui_height() - 330, 0);
@@ -103,7 +103,7 @@ static void build_dialog(void)
     lv_obj_set_style_radius(s_body, 12, 0);
     lv_obj_set_style_pad_all(s_body, 16, 0);
     lv_obj_set_scroll_dir(s_body, LV_DIR_VER);
-    lv_obj_t *n = ui_label(s_body, FONT_M, COL_TEXT, s_info.notes[0] ? s_info.notes : "No release notes.");
+    lv_obj_t *n = ui_label(s_body, FONT_M, COL_TEXT, ui_tr(s_info.notes[0] ? s_info.notes : "No release notes."));
     lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(n, LV_PCT(100));
 
@@ -115,9 +115,9 @@ static void build_dialog(void)
     lv_obj_set_style_pad_gap(s_buttons, 14, 0);
     lv_obj_set_flex_flow(s_buttons, LV_FLEX_FLOW_ROW);
     lv_obj_remove_flag(s_buttons, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_t *b1 = ui_button(s_buttons, NULL, "Later", COL_CARD2, later_cb, NULL);
+    lv_obj_t *b1 = ui_button(s_buttons, NULL, ui_tr("Later"), COL_CARD2, later_cb, NULL);
     lv_obj_set_flex_grow(b1, 1);
-    lv_obj_t *b2 = ui_button(s_buttons, ICON_UPDATE, "Update now", COL_OK, confirm_cb, NULL);
+    lv_obj_t *b2 = ui_button(s_buttons, ICON_UPDATE, ui_tr("Update now"), COL_OK, confirm_cb, NULL);
     lv_obj_set_flex_grow(b2, 1);
 }
 

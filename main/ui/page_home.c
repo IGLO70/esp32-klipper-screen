@@ -83,7 +83,7 @@ static void tile_long(lv_event_t *e)
     s_long = true;
     int idx = (int)(intptr_t)lv_event_get_user_data(e);
     printer_cfg_t c;
-    if (printers_get_cfg(idx, &c)) ui_prompt(ICON_EDIT "  Nickname for this printer", c.name, rename_done, (void *)(intptr_t)idx);
+    if (printers_get_cfg(idx, &c)) ui_prompt(ui_tr(ICON_EDIT "  Nickname for this printer"), c.name, rename_done, (void *)(intptr_t)idx);
 }
 
 static void add_click(lv_event_t *e) { ui_nav_push(PAGE_ADD_PRINTER, -1); }
@@ -281,7 +281,7 @@ static void update_tile(int i)
         t->status = s_st.status;
         lv_obj_set_style_bg_color(t->chip, ui_status_color(s_st.status), 0);
         lv_obj_set_style_text_color(t->chip_lbl, ui_contrast(ui_status_color(s_st.status)), 0);
-        ui_set_text(t->chip_lbl, printer_status_str(s_st.status));
+        ui_set_text(t->chip_lbl, ui_tr(printer_status_str(s_st.status)));
         lv_obj_set_style_opa(t->card, s_st.status == PS_OFFLINE ? LV_OPA_60 : LV_OPA_COVER, 0);
     }
 
@@ -300,7 +300,7 @@ static void update_tile(int i)
     bool down = s_st.status == PS_OFFLINE || s_st.status == PS_KLIPPY_DOWN;
     lv_color_t prog_col = COL_TEXT;
     if (down) {
-        ui_set_text(t->file, s_st.status == PS_OFFLINE ? "Not reachable" : "Klipper not ready");
+        ui_set_text(t->file, ui_tr(s_st.status == PS_OFFLINE ? "Not reachable" : "Klipper not ready"));
         show(t->bar, false);
         ui_set_text(t->prog, s_st.message);
         prog_col = COL_MUTED;
@@ -318,21 +318,21 @@ static void update_tile(int i)
                 time_t end = time(NULL) + (time_t)s_st.eta_s;
                 struct tm tm;
                 localtime_r(&end, &tm);
-                strftime(eta, sizeof(eta), "Finishes at %H:%M", &tm);
+                strftime(eta, sizeof(eta), ui_tr("Finishes at %H:%M"), &tm);
             }
-            snprintf(b, sizeof(b), "%d%%  -  %s left", (int)(s_st.progress * 100), left);
+            snprintf(b, sizeof(b), ui_tr("%d%%  -  %s left"), (int)(s_st.progress * 100), left);
             set_sub(t, eta);
         } else {
             char d[24];
             ui_fmt_duration(d, sizeof(d), s_st.print_duration);
-            snprintf(b, sizeof(b), "Finished in %s", d);
+            snprintf(b, sizeof(b), ui_tr("Finished in %s"), d);
             set_sub(t, "");
         }
         ui_set_text(t->prog, b);
     } else {
-        ui_set_text(t->file, "Ready");
+        ui_set_text(t->file, ui_tr("Ready"));
         show(t->bar, false);
-        ui_set_text(t->prog, "Tap to open");
+        ui_set_text(t->prog, ui_tr("Tap to open"));
         prog_col = COL_MUTED;
         set_sub(t, "");
     }
@@ -379,7 +379,7 @@ static void build(void)
         lv_obj_set_flex_align(add, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
         lv_obj_add_event_cb(add, add_click, LV_EVENT_CLICKED, NULL);
         ui_label(add, FONT_XXL, COL_ACCENT, ICON_PLUS);
-        ui_label(add, ui_font_bold(28), COL_ACCENT, "Add printer");
+        ui_label(add, ui_font_bold(28), COL_ACCENT, ui_tr("Add printer"));
     }
     show(s_empty, s_ntiles == 0);
     show(s_add_btn, s_ntiles > 0);
@@ -411,7 +411,7 @@ static void create(lv_obj_t *parent, int arg)
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_gap(parent, GAP, 0);
     s_empty = ui_label(parent, FONT_L, COL_MUTED,
-                       "No printers yet. Tap \"Add printer\" to search your network or enter an address.");
+                       ui_tr("No printers yet. Tap \"Add printer\" to search your network or enter an address."));
     lv_label_set_long_mode(s_empty, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(s_empty, LV_PCT(100));
 
@@ -433,11 +433,11 @@ static void create(lv_obj_t *parent, int arg)
     lv_obj_set_flex_flow(bottom, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(bottom, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_remove_flag(bottom, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_t *hint = ui_label(bottom, FONT_S, COL_MUTED, ICON_INFO "  Long-press a printer to give it a nickname.");
+    lv_obj_t *hint = ui_label(bottom, FONT_S, COL_MUTED, ui_tr(ICON_INFO "  Long-press a printer to give it a nickname."));
     lv_label_set_long_mode(hint, LV_LABEL_LONG_DOT);
     lv_obj_set_flex_grow(hint, 1);
     s_spool_btn = bar_button(bottom, ICON_SPOOL, "Spoolman", spool_click);
-    s_add_btn = bar_button(bottom, ICON_PLUS, "Add printer", add_click);
+    s_add_btn = bar_button(bottom, ICON_PLUS, ui_tr("Add printer"), add_click);
 
     s_ntiles = 0;
     build();

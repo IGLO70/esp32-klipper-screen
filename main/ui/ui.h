@@ -1,5 +1,6 @@
 #pragma once
 #include "lvgl.h"
+#include "ui_i18n.h"
 #include "src/misc/cache/instance/lv_image_cache.h"
 #include <stdbool.h>
 #include <time.h>
@@ -123,4 +124,5 @@ void        ui_set_text(lv_obj_t *lbl, const char *txt);   /* only redraws on ch
 void        ui_alert_tick(void);                           /* job-ended banners (ui_alert.c) */
 void        ui_update_dialog(void);                        /* release notes + confirm (when an update is available) */
 void        ui_update_tick(void);                          /* opens the progress view when an install starts by itself */
+void        ui_set_buttonmap(lv_obj_t *matrix, const char *const *map);
 void        ui_keyboard_setup(lv_obj_t *kb);               /* custom layouts (USER_1 = IP numpad) */

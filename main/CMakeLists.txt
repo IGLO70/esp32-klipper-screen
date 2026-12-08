@@ -1,3 +1,4 @@
+# Includes the UI language lookup (ui/ui_i18n.c).
 file(GLOB_RECURSE SRCS "*.c")
 idf_component_register(SRCS ${SRCS}
                        INCLUDE_DIRS "." "ui"

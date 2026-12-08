@@ -74,6 +74,10 @@ static void handle(char *line)
             printf("%d: %s %s:%u  %s  %.0f%%  heaters=%d mmu=%d lanes=%d cams=%d  %s\n", i, c.name, c.host, c.port,
                    printer_status_str(st.status), st.progress * 100, st.nheaters, st.mmu.type, st.mmu.nlanes,
                    st.nwebcams, st.message);
+            printf("   layer=%s%d/%d heights=%.3f/%.3f light=%s known=%d on=%d\n",
+                   st.layer_estimated ? "~" : "", st.layer, st.layer_total,
+                   st.first_layer_height, st.layer_height, st.has_light ? st.light_pin : "none",
+                   st.light_known, st.light_on);
             if (st.eta_s >= 0)
                 printf("   left %.0f min (printing %.0f min, filament %.0f/%.0f mm, slicer %.0f min, gcode bytes %lu-%lu)\n",
                        st.eta_s / 60, st.print_duration / 60, st.filament_used, st.filament_total, st.est_slicer / 60,
@@ -235,6 +239,14 @@ static void handle(char *line)
         label_state_t st = label_state(m, sizeof(m));
         printf("label: printer %s, state %d (%s), connected %d, nudge %d,%d mm, density %u\n", c.have ? c.name : "(none)", st, m,
                label_connected(), c.dx_mm, c.dy_mm, c.density);
+    } else if (!strcmp(argv[0], "lang")) {
+        if (argc >= 2 && (!strcmp(argv[1], "de") || !strcmp(argv[1], "en"))) {
+            bsp_display_lock(-1);
+            ui_set_language(!strcmp(argv[1], "de") ? UI_LANG_DE : UI_LANG_EN);
+            bsp_display_unlock();
+        }
+        printf("language=%s: %s / %s / %s\n", g_settings.language == UI_LANG_DE ? "de" : "en",
+               ui_tr("Settings"), ui_tr("Choose a network"), ui_tr("Completed"));
     } else if (!strcmp(argv[0], "orient") && argc >= 2) {
         /* orient 0..3: landscape, portrait, landscape flipped, portrait flipped (saved, restarts) */
         g_settings.orientation = atoi(argv[1]) & 3;

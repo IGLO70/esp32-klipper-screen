@@ -7,6 +7,7 @@ typedef struct {
     char     wifi_ssid[33];
     char     wifi_pass[65];
     uint8_t  brightness;      /* 5..100 % */
+    uint8_t  language;        /* UI_LANG_EN / UI_LANG_DE */
     uint8_t  orientation;     /* 0 landscape, 1 portrait, 2 landscape flipped, 3 portrait flipped */
     uint16_t poll_ms;         /* poll interval for the selected printer */
     uint16_t poll_bg_ms;      /* poll interval for printers on the home screen */
@@ -25,6 +26,8 @@ typedef struct {
     uint16_t bat_cut_mv;      /* turn off below this voltage, 0 = never */
     uint8_t  bat_type;        /* BAT_TYPE_LIION (18650 etc.) or BAT_TYPE_LIPO */
 } app_settings_t;
+
+enum { UI_LANG_EN = 0, UI_LANG_DE = 1 };
 
 enum { BAT_TYPE_LIION = 0, BAT_TYPE_LIPO = 1 };
 #define ACCENT_THEME 0xFF   /* use the theme's own accent colour */
