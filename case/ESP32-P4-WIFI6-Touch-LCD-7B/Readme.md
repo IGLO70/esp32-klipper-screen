@@ -14,6 +14,22 @@ Angabe zur Leiterplattenrevision. Andere Chiprevisionen wurden nicht geprüft.
 Dieses Gehäuse ist für das 7B konstruiert. Die ursprüngliche 5-Zoll-Konstruktion
 im übergeordneten `case`-Ordner ist ein anderes Gehäuse.
 
+## Fotos des gedruckten Gehäuses
+
+Fotos des montierten Gehäuses vom 09.12.2026. Zu sehen sind die Vorder- und
+Rückseite, seitliche Aussparungen und die aktivierte Originalkamera.
+
+| Vorderansicht mit Druckerstatus | Vorderansicht mit Druckerübersicht |
+|---|---|
+| ![Montiertes 7B-Gehäuse mit Statusseite](pictures/20261209_145745.jpg) | ![Vorderseite mit Druckerübersicht](pictures/20261209_145723.jpg) |
+| **Rückseite mit Kameraaufnahme und Lüftungsöffnungen** | **Rückschale und Kamerahalterung in Schrägansicht** |
+| ![Rückseite mit Originalkamera](pictures/20261209_145805.jpg) | ![Schrägansicht der Rückschale](pictures/20261209_145833.jpg) |
+| **Schräge Vorderansicht und seitliche Aussparungen** | **Aktivierte Kamera: 800 × 640, 85 %, 180°** |
+| ![Schrägansicht des Gehäuses](pictures/20261209_145909.jpg) | ![Kamera-Einstellungen am montierten Display](pictures/20261209_150121.jpg) |
+
+Die Fotos ergänzen die CAD-Vorschau. / Photos show the assembled enclosure and
+its camera settings; the CAD preview below shows the source design.
+
 ![CAD-Vorschau der Gehäuserückseite](preview.png)
 
 ## Dateien

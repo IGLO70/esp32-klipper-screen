@@ -121,3 +121,7 @@ set camera rotation to **180° in the panel** and keep dashboard rotation at 0°
 The owner has assembled this enclosure and confirmed operation on the display
 and in the printer dashboard on ESP32-P4 chip revision 1.3. See the
 [7B firmware guide](docs/WAVESHARE_7B.md) for camera and network setup.
+
+![Assembled 7B enclosure with printer status](case/ESP32-P4-WIFI6-Touch-LCD-7B/pictures/20261209_145745.jpg)
+
+[More photos: rear camera mount, enclosure views and camera settings](case/ESP32-P4-WIFI6-Touch-LCD-7B/Readme.md#fotos-des-gedruckten-gehäuses).
